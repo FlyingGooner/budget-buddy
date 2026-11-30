@@ -27,3 +27,14 @@ jobs:
           git commit -m "Valutakurser: ECB $(grep -o "RATES_DATE = '[^']*'" store.js | cut -d"'" -f2)"
           git pull --rebase -X theirs origin main && node tools/build-single.mjs --out budget-buddy.html && git add budget-buddy.html && (git diff --cached --quiet || git commit -m "Bygg budget-buddy.html")
           git push
+  # Håll vid liv (2026-11-30): GitHub stänger av schemalagda körningar i repon utan aktivitet på 60 dagar. Att slå på
+  # arbetsflödet via API:t nollställer den räkningen – inga commits behövs. Körs varje gång, tar några sekunder.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write   # bara det här jobbet
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/rates.yml/enable"

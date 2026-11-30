@@ -194,6 +194,7 @@ I18N.add({
   [/^Max (\d+) sparkonton – ta bort något först\.$/, 'Max $1 savings accounts – remove one first.'],
   [/^(.+) \(avslutad\)$/, '$1 (ended)'],
   [/^Egna kurser från (.+)$/, 'Own rates from $1'],
+  [/^ECB:s referenskurser (.+) – inte uppdaterade på över en vecka\.?$/, (g) => `ECB reference rates ${g[1]} – not updated for over a week.`],
   [/^ECB:s referenskurser (.+)$/, 'ECB reference rates $1'],
   [/^(\d+) st$/, '$1'],
   [/^(.+) från (\d{4}-\d{2})$/, '$1 from $2'],

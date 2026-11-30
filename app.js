@@ -59,8 +59,10 @@ function money(v, cur, sign = false) {
 const toSek = (v, cur) => convert(data, v, cur, home());   // namnet kvar: räknar nu om till hemvalutan
 const dayFmt = new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayLabel = (d) => { const [y, m, dd] = d.split('-').map(Number); return dayFmt.format(new Date(y, m - 1, dd)).replace('.', ''); };
+// Varning om appens kurser är äldre än 7 dagar (2026-11-30): de uppdateras varje vardag av GitHub Action rates.yml.
+const ratesAge = (d) => { const [y, m, dd] = d.split('-').map(Number); return Math.floor((Date.now() - new Date(y, m - 1, dd).getTime()) / 864e5); };
 const ratesNote = () => (data.settings.ratesOwn ? `Egna kurser från ${dayLabel(data.settings.ratesDate)}`
-  : `ECB:s referenskurser ${dayLabel(data.settings.ratesDate)}`);
+  : `ECB:s referenskurser ${dayLabel(data.settings.ratesDate)}` + (ratesAge(data.settings.ratesDate) > 7 ? ' – inte uppdaterade på över en vecka' : ''));
 const monthFmt = new Intl.DateTimeFormat('sv-SE', { month: 'long', year: 'numeric' });
 const monthShort = new Intl.DateTimeFormat('sv-SE', { month: 'short' });
 const toDate = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1); };
