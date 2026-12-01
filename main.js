@@ -252,7 +252,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Start ----------
 $('version').textContent = 'v' + self.APP_VERSION;
 const savedTab = store.get(CONFIG.tabKey);
-showTab(location.hash.slice(1) || savedTab || 'month', false);   // okänd flik → Månad, gamla 'overview' → Översikt
+showTab((performance.getEntriesByType('navigation')[0]?.type === 'reload') ? location.hash.slice(1) || savedTab || 'month' : 'month', false);   // 2026-12-01: ny start → alltid vänstra fliken; bara omladdning (språkbyte, ny version) behåller fliken   // okänd flik → Månad, gamla 'overview' → Översikt
 updateOnline();
 purge();
 render();
