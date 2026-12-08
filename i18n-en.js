@@ -334,3 +334,4 @@ I18N.add({
   [/^(.+), (.+)\. Fyll i saldo$/, (g) => `${g[1]}, ${g[2]}. Fill in balance`],
   [/^Saldo i (.+)\.(?: Senast: (.+) \((.+)\)\.)?$/, (g, tr) => `Balance in ${tr(g[1])}.` + (g[2] ? ` Last: ${g[2]} (${tr(g[3])}).` : '')],
 ]);
+I18N.add({ '(den här)': '(this one)' });

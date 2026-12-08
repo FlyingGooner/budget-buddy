@@ -251,6 +251,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- Start ----------
 $('version').textContent = 'v' + self.APP_VERSION;
+$('apps-rows').replaceWith(self.appsRows('budget-buddy'));   // Alla mina appar (gemensam apps.js)
 const savedTab = store.get(CONFIG.tabKey);
 showTab((performance.getEntriesByType('navigation')[0]?.type === 'reload') ? location.hash.slice(1) || savedTab || 'month' : 'month', false);   // 2026-12-01: ny start → alltid vänstra fliken; bara omladdning (språkbyte, ny version) behåller fliken   // okänd flik → Månad, gamla 'overview' → Översikt
 updateOnline();
