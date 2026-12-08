@@ -9,9 +9,11 @@ import { fileURLToPath } from 'node:url';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'NOK', 'DKK'];
 
-const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=SEK&symbols=${CURRENCIES.join(',')}`, { signal: AbortSignal.timeout(15000) });
+const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=SEK&symbols=${CURRENCIES.join(',')}`, { signal: AbortSignal.timeout(15000), redirect: 'error' });
 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-const r = await res.json();
+const body = await res.text();
+if (body.length > 10000) throw new Error(`Svaret är för stort (${body.length} tecken)`);
+const r = JSON.parse(body);
 const date = String(r.date);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Oväntat datum i svaret: ${date}`);
 const ore = {};

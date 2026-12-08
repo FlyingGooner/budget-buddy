@@ -12,7 +12,7 @@ jobs:
   rates:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: upd
         run: |
           out=$(node tools/update-rates.mjs)
@@ -25,7 +25,15 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add store.js version.js budget-buddy.html
           git commit -m "Valutakurser: ECB $(grep -o "RATES_DATE = '[^']*'" store.js | cut -d"'" -f2)"
-          git pull --rebase -X theirs origin main && node tools/build-single.mjs --out budget-buddy.html && git add budget-buddy.html && (git diff --cached --quiet || git commit -m "Bygg budget-buddy.html")
+          # Krock med en samtidig push: skriv aldrig över den (inget -X theirs). Börja om från main och kör uppdateringen igen.
+          if ! git pull --rebase origin main; then
+            git rebase --abort
+            git reset --hard origin/main
+            if [ "$(node tools/update-rates.mjs | tail -n1)" != changed ]; then exit 0; fi
+            node tools/build-single.mjs --out budget-buddy.html
+            git add store.js version.js budget-buddy.html
+            git commit -m "Valutakurser: ECB $(grep -o "RATES_DATE = '[^']*'" store.js | cut -d"'" -f2)"
+          fi
           git push
   # Håll vid liv (2026-11-30): GitHub stänger av schemalagda körningar i repon utan aktivitet på 60 dagar. Att slå på
   # arbetsflödet via API:t nollställer den räkningen – inga commits behövs. Körs varje gång, tar några sekunder.
