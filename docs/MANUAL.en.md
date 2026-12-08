@@ -19,6 +19,7 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - **Savings goal** (optional): open a savings account and tap **+ Savings goal**. Enter an amount and, if you like, a month it should be done by. Below the account you see how far you have come, when you reach the goal at the current pace and – with a date – what is needed per month to make it. Empty the field to remove the goal.
 - Tap an item to change it. The amount at the top applies only to the month you are viewing; the rest is under **More**. **Delete** puts the item in the trash.
 - To end an item, fill in **To month**. Items that have ended or not started show in the months they apply to.
+- **＋ Add → Copy from last month** (shown when last month has deviations) adds last month's deviations to this month too. Undo is right there afterwards.
 
 ## Savings
 - Savings and savings accounts are the same thing. **＋ Add → 🐷 Savings** picks or creates an account with **Value**, **From pay / mo** and **Before pay / mo**.
@@ -46,6 +47,7 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - At the top **last month** – the latest one you have closed: **Spending** (what was left after bills and savings minus what was actually left over – food, fun and the rest), **🐷 Total saved** (the total in the savings accounts) and **Left in the account**. ▲▼ shows the difference from the month before.
 - Then the savings accounts total with a chart, and **Month by month**: spending and saved for each closed month. Tap a month to open it.
 - The overview is based on closed months – close the month the day before payday (see above).
+- The **Compared** card shows the month's costs per category against the average of the 6 months before (the line). ⚠️ = more than 20 % and at least 100 kr above. Below: income, costs and left against the same month last year.
 
 ## People and categories
 - Optional: add the people in the household under **Settings → Household**. Each item can then belong to a person or be shared, and the card shows In, Out and After bills per person. **Split evenly** shows what is left per person if the shared part is split evenly.

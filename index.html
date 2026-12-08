@@ -54,6 +54,7 @@
   <section class="tab" id="tab-stats" hidden>
     <div class="col">
       <div class="card last-month" id="last-month"></div>
+      <div class="card cat-cmp" id="cat-cmp" hidden></div>
       <div class="card" id="stats-accounts">
         <h2>🐷 Sparkonton</h2>
         <p class="acc-big"><span id="acc-total"></span><span class="acc-total-diff" id="acc-total-diff"></span></p>
@@ -216,6 +217,7 @@
           <p>Sparmål (valfritt): öppna ett sparkonto och tryck + Sparmål. Skriv ett belopp och, om du vill, en månad det ska vara klart. Under kontot visas hur långt du har kommit, när du når målet i nuvarande takt och – med datum – vad som behövs per månad för att hinna. Töm fältet för att ta bort målet.</p>
           <p>Tryck på en post för att ändra den. Beloppet överst gäller bara månaden du tittar på; resten ligger under Mer. Ta bort lägger posten i papperskorgen.</p>
           <p>Vill du avsluta en post, fyll i Till månad. Poster som har slutat eller inte börjat syns i de månader de gäller.</p>
+          <p>＋ Lägg till → Kopiera från förra månaden (syns när förra månaden har avvikelser) lägger in förra månadens avvikelser även den här månaden. Ångra finns direkt efteråt.</p>
         </details>
         <details><summary>Sparande</summary>
           <p>Sparande och sparkonto är samma sak. ＋ Lägg till → 🐷 Sparande väljer eller skapar ett konto med Värde, Från lönen / mån och Före lön / mån.</p>
@@ -243,6 +245,7 @@
           <p>Överst förra månaden – den senaste du har stängt: Konsumtion (det som blev kvar efter räkningar och sparande minus det som faktiskt blev över – mat, nöjen och annat), 🐷 Totalt sparat (summan på sparkontona) och Kvar på kontot. ▲▼ visar skillnaden mot månaden innan.</p>
           <p>Sedan sparkontonas summa med graf, och Månad för månad: konsumtion och sparat för varje stängd månad. Tryck på en månad för att öppna den.</p>
           <p>Översikten bygger på stängda månader – stäng månaden dagen före lön (se ovan).</p>
+          <p>Kortet Jämfört visar månadens kostnader per kategori mot snittet de 6 månaderna före (strecket). ⚠️ = mer än 20 % och minst 100 kr över snittet. Under det: inkomster, kostnader och kvar mot samma månad i fjol.</p>
         </details>
         <details><summary>Personer och kategorier</summary>
           <p>Valfritt: lägg till personerna i hushållet under Inställningar → Hushåll. Varje post kan då höra till en person eller vara gemensam, och kortet visar In, Ut och Efter räkningar per person. Delat lika visar vad som blir kvar per person om det gemensamma delas lika.</p>
@@ -299,6 +302,7 @@
           <p>Savings goal (optional): open a savings account and tap + Savings goal. Enter an amount and, if you like, a month it should be done by. Below the account you see how far you have come, when you reach the goal at the current pace and – with a date – what is needed per month to make it. Empty the field to remove the goal.</p>
           <p>Tap an item to change it. The amount at the top applies only to the month you are viewing; the rest is under More. Delete puts the item in the trash.</p>
           <p>To end an item, fill in To month. Items that have ended or not started show in the months they apply to.</p>
+          <p>＋ Add → Copy from last month (shown when last month has deviations) adds last month's deviations to this month too. Undo is right there afterwards.</p>
         </details>
         <details><summary>Savings</summary>
           <p>Savings and savings accounts are the same thing. ＋ Add → 🐷 Savings picks or creates an account with Value, From pay / mo and Before pay / mo.</p>
@@ -326,6 +330,7 @@
           <p>At the top last month – the latest one you have closed: Spending (what was left after bills and savings minus what was actually left over – food, fun and the rest), 🐷 Total saved (the total in the savings accounts) and Left in the account. ▲▼ shows the difference from the month before.</p>
           <p>Then the savings accounts total with a chart, and Month by month: spending and saved for each closed month. Tap a month to open it.</p>
           <p>The overview is based on closed months – close the month the day before payday (see above).</p>
+          <p>The Compared card shows the month's costs per category against the average of the 6 months before (the line). ⚠️ = more than 20 % and at least 100 kr above. Below: income, costs and left against the same month last year.</p>
         </details>
         <details><summary>People and categories</summary>
           <p>Optional: add the people in the household under Settings → Household. Each item can then belong to a person or be shared, and the card shows In, Out and After bills per person. Split evenly shows what is left per person if the shared part is split evenly.</p>
@@ -405,6 +410,7 @@
     <button type="button" class="extra" data-add="expense"><b>Kostnad</b><span class="muted">Hyra, el, lån – varje månad</span></button>
     <button type="button" class="extra" data-add="account"><b>🐷 Sparande</b><span class="muted">Ett sparkonto: från lönen och/eller före lön</span></button>
     <button type="button" class="extra" data-add="oneoff"><b>Bara den här månaden</b><span class="muted">Avvikelse, t.ex. en resa</span></button>
+    <button type="button" class="extra" data-add="copyprev" id="add-copyprev" hidden><b>Kopiera från förra månaden</b><span class="muted" id="add-copyprev-sub"></span></button>
   </div>
   <div class="actions"><span class="spacer"></span><button type="button" class="btn text" id="add-cancel">Avbryt</button></div>
 </dialog>

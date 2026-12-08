@@ -817,3 +817,12 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 #close-dialog .actions .spacer { display: none; }
 #close-dialog #cd-reopen { flex-basis: 100%; justify-content: flex-start; text-align: left; margin-inline-start: -12px; }
 #close-dialog #cd-reopen[hidden] { display: none; }
+/* Jämfört (2026-12-08): kategorier mot snittet och mot samma månad i fjol */
+.cmp-cats .cg-track { position: relative; overflow: visible; }
+.cmp-cats .cg-bar.over { background: var(--error); }
+.cg-avg { position: absolute; top: -3px; width: 2px; height: 10px; margin-left: -1px; background: var(--on-surface); border-radius: 1px; }
+.cmp-warn { margin: 4px 0 8px; font-weight: 500; }
+.cmp-h { margin: 16px 0 6px; font-size: .9375rem; }
+.cmp-ly { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.cmp-ly dt { color: var(--on-surface-variant); }
+.cmp-ly dd { margin: 0; display: flex; gap: 8px; justify-content: flex-end; font-variant-numeric: tabular-nums; }

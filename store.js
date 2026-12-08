@@ -618,6 +618,36 @@ function monthTotals(d, m) {
   return d.closed && Object.hasOwn(d.closed, m) ? { ...t, planned: t.left, left: d.closed[m], closed: true } : t;
 }
 
+// Kopiera avvikelser (2026-12-08): månadens engångsposter från `from` till `to` med nya id. Hoppar över "Kvar från förra
+// månaden", poster kopplade till sparkonton (src) och sådana som redan finns i `to` (samma namn och typ). Returnerar antal.
+function copyOneOffs(d, from, to) {
+  const has = new Set(d.oneOffs.filter((o) => o.month === to).map((o) => o.type + '|' + o.name));
+  const list = d.oneOffs.filter((o) => o.month === from && !o.src && o.name !== 'Kvar från förra månaden' && !has.has(o.type + '|' + o.name));
+  const room = MAX_ONEOFFS - d.oneOffs.length, add = list.slice(0, Math.max(0, room)).map((o) => ({ ...o, id: newId(), month: to }));
+  d.oneOffs.push(...add);
+  return add.length;
+}
+const copyableOneOffs = (d, from, to) => { const c = JSON.parse(JSON.stringify({ oneOffs: d.oneOffs.filter((o) => o.month === from || o.month === to) })); return copyOneOffs(c, from, to); };
+// Kostnader per kategori (2026-12-08) en månad, i hemvalutan: [{ category, amount }] störst först. Sparande och "Kvar från förra" räknas inte.
+function catCosts(d, m) {
+  const sum = {};
+  for (const r of rowsForMonth(d, m)) if (r.type === 'expense' && r.kind !== 'carry' && r.category !== SAVINGS_CAT && r.amount > 0) sum[r.category] = (sum[r.category] || 0) + r.amount;
+  return Object.entries(sum).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
+}
+// Snitt per kategori de n månaderna före m som har några kostnader (heltal i ören). {} när ingen månad finns.
+function catAvg(d, m, n = 6) {
+  const sum = {}; let k = 0;
+  for (let i = 1; i <= 24 && k < n; i++) {
+    const c = catCosts(d, addMonths(m, -i));
+    if (!c.length) continue;
+    k++; for (const x of c) sum[x.category] = (sum[x.category] || 0) + x.amount;
+  }
+  for (const c in sum) sum[c] = Math.round(sum[c] / k);
+  return k ? sum : {};
+}
+// Över snittet (2026-12-08): mer än 20 % och minst 100 kr över snittet för kategorin.
+const overAvg = (amount, avg) => avg > 0 && amount > avg * 1.2 && amount - avg >= 10000;
+
 // Running balance at the end of month m (null when no start month is set or m is before it).
 function balanceAfter(data, m) {
   const start = data.settings.startMonth;

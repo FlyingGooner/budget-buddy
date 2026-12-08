@@ -544,12 +544,23 @@ function openRowDialog(r) {
 }
 
 // 2026-11-18: en knapp ＋ Lägg till; rutan frågar vad. Avvikelse öppnar radrutan, resten rutan Ny post.
-$('add-any').addEventListener('click', () => $('add-dialog').showModal());
+$('add-any').addEventListener('click', () => {
+  // Kopiera från förra månaden (2026-12-08): förra månadens avvikelser, när det finns några som inte redan finns här.
+  const n = copyableOneOffs(data, addMonths(month, -1), month);
+  $('add-copyprev').hidden = !n;
+  $('add-copyprev-sub').textContent = n === 1 ? '1 avvikelse från ' + monthLabel(addMonths(month, -1)).toLowerCase() : `${n} avvikelser från ${monthLabel(addMonths(month, -1)).toLowerCase()}`;
+  $('add-dialog').showModal();
+});
 $('add-cancel').addEventListener('click', () => $('add-dialog').close());
 $('add-dialog').addEventListener('click', (e) => {
   const kind = e.target.closest('button[data-add]')?.dataset.add;
   if (!kind) return;
   $('add-dialog').close();
+  if (kind === 'copyprev') {
+    const from = addMonths(month, -1), n = copyableOneOffs(data, from, month);
+    if (n) withUndo(n === 1 ? '1 avvikelse kopierad' : `${n} avvikelser kopierade`, () => copyOneOffs(data, from, month));
+    return;
+  }
   setTimeout(() => (kind === 'oneoff' ? openRowDialog(null) : kind === 'account' ? openAccPick() : focusAdd(kind)), 0);
 });
 $('f-card').addEventListener('change', () => { if ($('f-card').checked && [...$('f-cat').options].some((o) => o.value === CARD_CAT)) $('f-cat').value = CARD_CAT; });

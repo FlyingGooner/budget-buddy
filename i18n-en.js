@@ -335,3 +335,16 @@ I18N.add({
   [/^Saldo i (.+)\.(?: Senast: (.+) \((.+)\)\.)?$/, (g, tr) => `Balance in ${tr(g[1])}.` + (g[2] ? ` Last: ${g[2]} (${tr(g[3])}).` : '')],
 ]);
 I18N.add({ '(den här)': '(this one)' });
+I18N.add({
+  'Kopiera från förra månaden': 'Copy from last month', 'Alla kategorier ligger nära sitt snitt.': 'All categories are close to their average.',
+  'Strecket = snittet de 6 månaderna före.': 'The line = the average of the 6 months before.', 'Inkomster': 'Income', 'Kostnader': 'Costs', 'Kvar': 'Left',
+  '1 avvikelse kopierad': '1 deviation copied',
+}, [
+  [/^Jämfört – (.+)$/, (g, tr) => `Compared – ${tr(g[1])}`],
+  [/^Mot (.+)$/, (g, tr) => `Against ${tr(g[1])}`],
+  [/^⚠️ Över snittet: (.+)$/, (g, tr) => `⚠️ Above average: ${g[1].split(', ').map(tr).join(', ')}`],
+  [/^⚠️ (.+)$/, (g, tr) => `⚠️ ${tr(g[1])}`],
+  [/^(\d+) avvikelser kopierade$/, '$1 deviations copied'],
+  [/^1 avvikelse från (.+)$/, (g, tr) => `1 deviation from ${tr(g[1])}`],
+  [/^(\d+) avvikelser från (.+)$/, (g, tr) => `$1 deviations from ${tr(g[2])}`.replace('$1', g[1])],
+]);

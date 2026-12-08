@@ -204,3 +204,15 @@ T.test('bakåt går tillbaka genom besökta flikar (v0.13)', async () => {
   history.back();
   await T.until(() => shown() === 'tab-month', 'bakåt igen visar Månad');
 });
+T.test('Lägg till → Kopiera från förra månaden, med Ångra (2026-12-08)', async () => {
+  const prev = addMonths(month, -1), n0 = data.oneOffs.length;
+  data.oneOffs.push({ id: 'cp1', month: prev, name: 'Resa', type: 'expense', amount: 120000, category: 'other', person: null }); save();
+  $id('add-any').click(); await T.wait();
+  T.ok(!$id('add-copyprev').hidden && /1 avvikelse/.test($id('add-copyprev-sub').textContent), 'knappen syns');
+  $id('add-copyprev').click(); await T.wait();
+  T.ok(stored().oneOffs.some((o) => o.month === month && o.name === 'Resa'), 'kopierad');
+  $id('snack-action').click(); await T.wait();
+  T.ok(!stored().oneOffs.some((o) => o.month === month && o.name === 'Resa'), 'Ångra');
+  data.oneOffs = data.oneOffs.filter((o) => o.id !== 'cp1'); save();
+  T.eq(data.oneOffs.length, n0);
+});

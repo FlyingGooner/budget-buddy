@@ -19,6 +19,7 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - **Sparmål** (valfritt): öppna ett sparkonto och tryck **+ Sparmål**. Skriv ett belopp och, om du vill, en månad det ska vara klart. Under kontot visas hur långt du har kommit, när du når målet i nuvarande takt och – med datum – vad som behövs per månad för att hinna. Töm fältet för att ta bort målet.
 - Tryck på en post för att ändra den. Beloppet överst gäller bara månaden du tittar på; resten ligger under **Mer**. **Ta bort** lägger posten i papperskorgen.
 - Vill du avsluta en post, fyll i **Till månad**. Poster som har slutat eller inte börjat syns i de månader de gäller.
+- **＋ Lägg till → Kopiera från förra månaden** (syns när förra månaden har avvikelser) lägger in förra månadens avvikelser även den här månaden. Ångra finns direkt efteråt.
 
 ## Sparande
 - Sparande och sparkonto är samma sak. **＋ Lägg till → 🐷 Sparande** väljer eller skapar ett konto med **Värde**, **Från lönen / mån** och **Före lön / mån**.
@@ -46,6 +47,7 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Överst **förra månaden** – den senaste du har stängt: **Konsumtion** (det som blev kvar efter räkningar och sparande minus det som faktiskt blev över – mat, nöjen och annat), **🐷 Totalt sparat** (summan på sparkontona) och **Kvar på kontot**. ▲▼ visar skillnaden mot månaden innan.
 - Sedan sparkontonas summa med graf, och **Månad för månad**: konsumtion och sparat för varje stängd månad. Tryck på en månad för att öppna den.
 - Översikten bygger på stängda månader – stäng månaden dagen före lön (se ovan).
+- Kortet **Jämfört** visar månadens kostnader per kategori mot snittet de 6 månaderna före (strecket). ⚠️ = mer än 20 % och minst 100 kr över snittet. Under det: inkomster, kostnader och kvar mot samma månad i fjol.
 
 ## Personer och kategorier
 - Valfritt: lägg till personerna i hushållet under **Inställningar → Hushåll**. Varje post kan då höra till en person eller vara gemensam, och kortet visar In, Ut och Efter räkningar per person. **Delat lika** visar vad som blir kvar per person om det gemensamma delas lika.

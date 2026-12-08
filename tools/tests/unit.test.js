@@ -365,3 +365,19 @@ T.test('papperskorg: borttaget sparkonto behåller sina kopplade poster efter om
   T.eq(back.trash[0].acc.feeds, [r.id]);
   T.eq(restoreItem(back, 0).feeds, [r.id]);
 });
+T.test('kopiera avvikelser, kostnader per kategori och över snittet (2026-12-08)', () => {
+  const d = loadData(rich());
+  d.oneOffs.push({ id: 'o2', month: '2026-11', name: 'Kvar från förra månaden', type: 'income', amount: 100, category: 'income-other', person: null });
+  T.eq(copyableOneOffs(d, '2026-11', '2026-12'), 1, 'förhandsräkning ändrar inget');
+  T.eq(d.oneOffs.length, 2);
+  T.eq(copyOneOffs(d, '2026-11', '2026-12'), 1, 'Tandläkare, inte Kvar från förra');
+  const c = d.oneOffs.find((o) => o.month === '2026-12');
+  T.ok(c && c.name === 'Tandläkare' && c.id !== 'o1', 'ny post med nytt id');
+  T.eq(copyOneOffs(d, '2026-11', '2026-12'), 0, 'inga dubbletter');
+  const cc = catCosts(d, '2026-11');
+  T.ok(!cc.some((x) => x.category === 'savings'), 'sparande räknas inte');
+  T.eq(cc.find((x) => x.category === 'other').amount, 250000 + 95000, 'justerad försäkring + tandläkare');
+  T.ok(overAvg(30000, 20000) && !overAvg(21000, 20000) && !overAvg(5000, 3000), 'över snittet: 20 % och minst 100 kr');
+  const avg = catAvg(d, '2026-12');
+  T.ok(avg.other > 0, 'snitt för Övrigt');
+});
