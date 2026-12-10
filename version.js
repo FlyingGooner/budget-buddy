@@ -1,1 +1,1 @@
-﻿self.APP_VERSION = '0.12.244';
+﻿self.APP_VERSION = '0.12.245';
