@@ -826,3 +826,7 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .cmp-ly { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .cmp-ly dt { color: var(--on-surface-variant); }
 .cmp-ly dd { margin: 0; display: flex; gap: 8px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+/* 2026-12-11: sidomarginalen 16 px ligger på body (polish.css) – här ingen extra */
+main, .topbar { padding-left: 0; padding-right: 0; }
+.add-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* 2026-12-11: lika breda – "Alla poster" fick inte plats med 16 px marginal */
+.add-pair .btn { padding-left: 12px; padding-right: 12px; }
