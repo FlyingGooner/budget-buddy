@@ -830,3 +830,4 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 main, .topbar { padding-left: 0; padding-right: 0; }
 .add-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* 2026-12-11: lika breda – "Alla poster" fick inte plats med 16 px marginal */
 .add-pair .btn { padding-left: 12px; padding-right: 12px; }
+#nav button[aria-current="page"] .pill { width: 64px; height: 32px; }   /* 2026-12-11: samma pill som i alla appar (en äldre regel gav bredden auto, 22 px) */
