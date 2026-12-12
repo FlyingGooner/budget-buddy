@@ -836,6 +836,8 @@ main, .topbar { padding-left: 0; padding-right: 0; }
     --on-surface: #191c20; --on-surface-variant: #43474e; --outline: #73777f; --outline-variant: #c3c6cf;
     --inverse-surface: #2e3135; --inverse-on-surface: #eff0f7; --inverse-primary: #a1cafd; --scrim: #000000;
     --shadow: #000000;
+    --surface: #ffffff; --surface-bright: #ffffff; --surface-dim: #dcdcdf; --surface-container-lowest: #ffffff; --surface-container-low: #f7f7f8;
+    --surface-container: #f1f1f3; --surface-container-high: #ebebed; --surface-container-highest: #e5e5e8;   /* ljust tema: alltid vit bakgrund och neutrala grå ytor, ingen färgton (användarens beslut 2026-12-12) */
     --bg: var(--surface); --card: var(--surface-container); --line: var(--outline-variant); --muted: var(--on-surface-variant);
   }
   @media (prefers-color-scheme: dark) { :root {
