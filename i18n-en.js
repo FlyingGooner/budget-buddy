@@ -348,3 +348,4 @@ I18N.add({
   [/^1 avvikelse från (.+)$/, (g, tr) => `1 deviation from ${tr(g[1])}`],
   [/^(\d+) avvikelser från (.+)$/, (g, tr) => `$1 deviations from ${tr(g[2])}`.replace('$1', g[1])],
 ]);
+I18N.add({ 'Månader': 'Months', 'kvar': 'left' });   // Design v6 (2026-12-16)

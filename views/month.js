@@ -40,8 +40,21 @@ function renderOpenMonths() {
       'aria-label': `Gå till ${monthLabel(m)} och stäng den`, on: { click: () => setMonth(m) } }))] : null);
 }
 
+// Cirkelrad överst på Månad (Design v6, mönster från Instagram): två månader bakåt och tre framåt, kvar i ringen.
+// Ringen: appens färg = vald månad, röd = går back, grå = stängd. Tryck → månaden.
+function renderMonthStories() {
+  const box = $('month-stories'); if (!box) return;
+  const a = activeMonth(), short = (v) => { const k = Math.round(v / 100), n = Math.abs(k); return (k < 0 ? '−' : '') + (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(n)); };
+  fill(box, [-2, -1, 0, 1, 2, 3].map((i) => {
+    const m = addMonths(a, i), t = monthTotals(data, m), on = m === month;
+    return el('button', { type: 'button', class: 'g-story' + (on ? ' g-new' : '') + (t.left < 0 ? ' ms-neg' : '') + (t.closed ? ' ms-closed' : ''), role: 'listitem', 'aria-pressed': String(on), 'aria-label': monthShortYear(m), on: { click: () => setMonth(m) } },
+      el('span', { class: 'g-story-ring' }, el('span', { class: 'g-story-in' }, el('span', { 'data-no-tr': '', text: t.income || t.expense ? short(t.left) : '–' }), el('small', { text: 'kvar' }))),
+      el('span', { class: 'g-story-lbl', 'data-no-tr': '', text: monthShortLabel(m) }));
+  }));
+}
 function renderMonth() {
   renderOpenMonths();
+  renderMonthStories();
   $('month-title').replaceChildren(...monthTitle(month));
   // 2026-11-18: störst belopp först, lika belopp i bokstavsordning – samma ordning i alla kort och i Alla poster.
   const rows = rowsForMonth(data, month).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'sv'));

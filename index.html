@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="motion.css">
-  <link rel="stylesheet" href="polish.css">
+  <link rel="stylesheet" href="glass.css">
   <!-- 2026-12-16: skripten i <head> med defer och blocking="render": sidan målas först när appen har ritat sin vy (ingen tom ram under laddningen). -->
   <script defer blocking="render" src="boot-guard.js" data-prefix="bb"></script>
   <script defer blocking="render" src="i18n.js"></script>
@@ -25,7 +25,7 @@
   <script defer blocking="render" src="i18n-en.js"></script>
   <script defer blocking="render" src="version.js"></script>
   <script defer blocking="render" src="motion.js"></script>
-  <script defer blocking="render" src="polish.js"></script>
+  <script defer blocking="render" src="glass.js"></script>
   <script defer blocking="render" src="apps.js"></script>
   <script defer blocking="render" src="backup.js"></script>
   <script defer blocking="render" src="csv.js"></script>
@@ -54,6 +54,7 @@
   <!-- Månad -->
   <section class="tab" id="tab-month" aria-labelledby="month-title">
     <div class="col">
+      <div class="g-stories month-stories no-swipe" id="month-stories" role="list" aria-label="Månader"></div>
       <div class="monthbar">
         <button type="button" class="icon-btn" id="prev-month" aria-label="Föregående månad">◀</button>
         <h1><button type="button" class="step-title" id="month-title" title="Gå till denna månad"></button></h1>
