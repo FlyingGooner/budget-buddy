@@ -73,10 +73,10 @@ The same text is in the app under **Settings → General → Help and manual**. 
 
 ## Install as an app
 
-![Android: Chrome menu ⋮ → Install app](manual/install-android-en.png)
+![Android: Chrome menu ⋮ → Install app](manual/install-android-en.webp)
 - **Android (Chrome):** open the app link, tap ⋮ at the top right and choose **Install app**.
 
-![iPhone: Safari → Share → Add to Home Screen](manual/install-ios-en.png)
+![iPhone: Safari → Share → Add to Home Screen](manual/install-ios-en.webp)
 - **iPhone (Safari):** open the link in Safari, tap **Share** (the box with the arrow) and choose **Add to Home Screen** → **Add**.
 - Installed, the app works like a normal app, even offline.
 - If you clear site data, everything is gone – save a backup file now and then.
