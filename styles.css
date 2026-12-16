@@ -786,12 +786,3 @@ main, .topbar { padding-left: 0; padding-right: 0; }
 #nav button[aria-current="page"] .pill { width: 64px; height: 32px; }   /* 2026-12-11: samma pill som i alla appar (en äldre regel gav bredden auto, 22 px) */
 /* Design v6 (2026-12-16): M3-färgschemat borttaget – neutrala ytor och typsnitt från glass.css, appens accent från :root överst. */
 
-/* Design v6 (2026-12-16): månaderna som cirklar överst på Månad; röd ring = går back, grå = stängd, appens färg = vald. */
-.month-stories { justify-content: space-between; margin-bottom: 4px; }
-.month-stories .g-story { width: 54px; }
-.month-stories .g-story-ring { width: 54px; height: 54px; }
-.month-stories .g-story-in > span { font-size: .875rem; }
-.month-stories .ms-neg .g-story-ring { background: var(--error); }
-.month-stories .ms-closed .g-story-ring { background: var(--outline); }
-.month-stories .g-new .g-story-ring { background: var(--primary); }
-.month-stories { gap: 4px; }
