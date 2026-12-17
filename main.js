@@ -235,6 +235,13 @@ function render() {
 // Tryck på ett filfält öppnar filväljaren, som döljer appen en stund: då ritas inget om (Android kan annars byta ut fältet).
 let shownMonth = activeMonth(), filePick = false;
 document.addEventListener('click', (e) => { if (e.target.matches?.('input[type=file]')) filePick = true; }, true);
+// 2026-12-17: utfällt innehåll tonar in bara när användaren själv fäller ut (styles.css, d-in). I nästa bildruta, när den är
+// öppen: Chrome startar inte animeringen om klassen sätts medan innehållet är dolt.
+document.addEventListener('click', (ev) => {
+  const sum = ev.target.closest && ev.target.closest('summary'), d = sum && sum.parentElement;
+  if (!(d instanceof HTMLDetailsElement) || d.open) return;
+  requestAnimationFrame(() => { if (!d.open) return; d.classList.add('d-in'); setTimeout(() => d.classList.remove('d-in'), 420); });
+}, true);
 function purge() { if (purgeTrash(data, isoToday())) store.set(CONFIG.storageKey, data); }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
