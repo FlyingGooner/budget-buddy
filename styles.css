@@ -114,11 +114,11 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .cat-bars .bar { margin: 0; }
 .cat-bars .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chart { width: 100%; height: auto; display: block; }
-.chart .ax { font-size: 9px; fill: var(--on-surface-variant); }
+.chart .ax { font-size: 11.5px; fill: var(--on-surface-variant); font-variant-numeric: tabular-nums; }   /* 2026-12-18: ≈ 11 px på skärmen (förut 8,5) */
 .chart .grid { stroke: var(--outline-variant); stroke-width: 1; }
 .chart .b-in { fill: var(--primary); }
 .chart .b-out { fill: var(--error); opacity: .75; }
-.chart .b-cur { stroke: var(--on-surface); stroke-width: 1; }
+.chart:has(.b-cur) .b-in:not(.b-cur) { opacity: .45; }   /* 2026-12-18: vald månad i full färg, övriga dämpade (förut svart ram) */
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: .75rem; color: var(--on-surface-variant); margin-top: 8px; }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: var(--r-xs); margin-right: -6px; }
 .lg-in { background: var(--primary); } .lg-out { background: var(--error); opacity: .75; }
