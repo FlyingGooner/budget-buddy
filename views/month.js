@@ -486,7 +486,9 @@ function fillCategorySelect(sel, value, type = 'expense') {
 }
 // Person select: "Gemensamt" (empty value) + people.
 function fillPersonSelect(sel, value) {
-  sel.replaceChildren(el('option', { value: '', text: hasPeople() ? 'Gemensamt' : 'Gemensamt (lägg till personer under Inställningar)' }),
+  // 2026-12-18: utan personer finns bara ett val – då döljs fältet (förut ett avkapat "Gemensamt (lägg till personer under In…").
+  const box = sel.closest('.person-field'); if (box) box.hidden = !hasPeople();
+  sel.replaceChildren(el('option', { value: '', text: 'Gemensamt' }),
     ...data.settings.people.map((p) => el('option', { value: p.id, text: p.name })));
   sel.value = data.settings.people.some((p) => p.id === value) ? value : '';
 }
