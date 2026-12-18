@@ -793,3 +793,5 @@ main, .topbar { padding-left: 0; padding-right: 0; }
 .sect-sub .hint-seg { white-space: nowrap; }
 /* 2026-12-18: bred skärm – appnamnet står i linje med innehållet (som i de andra apparna), inte längst ut till vänster. */
 @media (min-width: 700px) { html:not([data-theme="chalk"]) body > .topbar { max-width: 672px; margin: 0 auto; }   /* 640 + 2 × 16 px inre marginal = brandet i linje med korten */ }
+/* 2026-12-18: bred skärm – undertexten står intill pilen till höger, inte mitt i raden. */
+html:not([data-theme="chalk"]) .set-group-wrap > summary.set-group:has(> .sect-sub)::after { margin-left: 0; }
