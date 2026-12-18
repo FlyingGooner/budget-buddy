@@ -59,7 +59,8 @@ function renderSettings() {
   $('set-foot').textContent = `Budget buddy v${self.APP_VERSION} · inga externa anrop · data bara på enheten`;
   // Grupprader visar läget, som i Fitness buddy.
   const nCat = data.settings.categories.length, ppl = data.settings.people.length;
-  $('g-household').textContent = `${ppl ? (ppl === 1 ? '1 person' : `${ppl} personer`) : 'Inga personer'} · ${nCat} kategorier`;
+  // 2026-12-18: delarna radbryts hela (som i de andra apparna).
+  $('g-household').replaceChildren(el('span', { class: 'hint-seg', text: ppl ? (ppl === 1 ? '1 person' : `${ppl} personer`) : 'Inga personer' }), '\u00a0· ', el('span', { class: 'hint-seg', text: `${nCat} kategorier` }));
   $('g-currency').textContent = `${home()} · ${data.settings.ratesOwn ? 'egna kurser' : 'appens kurser'}`;
   $('g-general').textContent = 'Språk, data, hjälp';
   $('s-payday').value = String(data.settings.payday);

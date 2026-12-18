@@ -262,6 +262,7 @@ I18N.add({
   [/^(Kostnader|Sparande|Kvar|Rörligt) (-?[\d\s ]+[,\d]* \S+)$/, (g, tr) => `${tr(g[1])} ${g[2]}`],
   [/^Av inkomsten: kostnader (.+), sparande (.+), kvar (.+)$/, 'Of income: expenses $1, savings $2, left $3'],
   [/^Beräknat: ifyllt (\S+) \+ (.+)$/, 'Estimated: entered $1 + $2'],
+  [/^(\d+) personer$/, (g) => `${g[1]} people`], [/^(\d+) kategorier$/, (g) => `${g[1]} categories`], [/^Inga personer$/, 'No people'],
   [/^(Inga personer|1 person|(\d+) personer) · (\d+) kategorier$/, (g) => `${g[1] === 'Inga personer' ? 'No people' : g[1] === '1 person' ? '1 person' : g[2] + ' people'} · ${g[3]} categories`],
   [/^(\w+) · egna kurser$/, '$1 · own rates'],
   [/^(\w+) · appens kurser$/, "$1 · the app's rates"],
