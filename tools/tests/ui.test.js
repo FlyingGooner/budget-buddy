@@ -189,8 +189,8 @@ T.test('Lägg till → Kostnad → Engång öppnar engångsrutan med typen vald 
   await T.until(() => $id('new-dialog').open, 'Ny inkomst öppnades inte');
   $id('nd-cancel').click(); await T.until(() => !$id('new-dialog').open);
 });
-T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta, Hoppa över eller kategori på engång', async () => {
-  for (const id of ['all-items', 'all-dialog', 'acc-dialog', 'accpick-dialog', 'add-copyprev', 'rd-skip', 'rd-reset', 'rd-cat', 'f-every'])
+T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta eller Hoppa över; engång har kategori', async () => {
+  for (const id of ['all-items', 'all-dialog', 'acc-dialog', 'accpick-dialog', 'add-copyprev', 'rd-skip', 'rd-reset', 'f-every'])
     T.ok(!$id(id), id + ' finns kvar');
   T.ok(!$id('exp-form').elements.every, 'Hur ofta i Ny kostnad');
   T.eq([...document.querySelectorAll('#add-dialog [data-step], #add-dialog [data-add]')].map((b) => b.dataset.step || b.dataset.add), ['income', 'expense']);
@@ -200,6 +200,7 @@ T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta
   $id('nd-cancel').click(); await T.until(() => !$id('new-dialog').open);
   // ny engångskostnad hamnar i Övrigt
   openOnceDialog('expense'); await T.wait();
+  T.ok(!$id('rd-cat').closest('label').hidden && $id('rd-cat').value === 'other', 'kategorivalet, Övrigt förvalt');
   $id('rd-name').value = 'Resa'; $id('rd-amount').value = '1200';
   $id('rd-save').click();
   await T.until(() => stored().oneOffs.some((o) => o.name === 'Resa'), 'engångsposten sparades inte');

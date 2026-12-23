@@ -257,6 +257,7 @@ function openRowDialog(r) {
   $('rd-oneoff-fields').hidden = !isOne;
   $('rd-name').value = isOne && !isNew ? r.name : '';
   $('rd-type').value = isOne && !isNew ? r.type : 'expense';
+  fillCategorySelect($('rd-cat'), isOne && !isNew ? r.category : null, $('rd-type').value);   // 2026-12-23: kategorin tillbaka (önskemål)
   fillPersonSelect($('rd-person'), isOne && !isNew ? r.person : null);
   $('rd-amount').value = isNew ? '' : krInput(r.amount);
   $('rd-delete').hidden = isNew;
@@ -298,6 +299,7 @@ $('add-once').addEventListener('click', () => { const t = addType; $('add-dialog
 function openOnceDialog(type) {
   openRowDialog(null);
   $('rd-type').value = type;
+  fillCategorySelect($('rd-cat'), null, type);
   $('rd-type').closest('label').hidden = true;   // typen är redan vald
   $('rd-title').textContent = type === 'income' ? 'Ny engångsinkomst' : 'Ny engångskostnad';
 }
@@ -310,6 +312,7 @@ $('add-dialog').addEventListener('click', (e) => {
   $('add-dialog').close();
   setTimeout(() => focusAdd(kind), 0);
 });
+$('rd-type').addEventListener('change', () => fillCategorySelect($('rd-cat'), null, $('rd-type').value));
 $('rd-cancel').addEventListener('click', () => $('row-dialog').close());
 
 $('rd-form').addEventListener('submit', (e) => {
@@ -332,9 +335,8 @@ $('rd-form').addEventListener('submit', (e) => {
     const name = cleanName($('rd-name').value);
     if (!name) { $('rd-error').textContent = 'Skriv ett namn.'; return; }
     const type = $('rd-type').value === 'income' ? 'income' : 'expense';
-    // 2026-12-23: engångsposter har ingen kategori att välja – ny post i Övrigt / Övrig inkomst, ändrad behåller sin.
     const o = { id: r ? r.id : newId(), month, name, type,
-      amount, category: r && r.type === type ? r.category : FALLBACK_CAT[type], person: personValue($('rd-person')), ...(r?.src ? { src: r.src } : {}) };   // äldre källa behålls
+      amount, category: $('rd-cat').value, person: personValue($('rd-person')), ...(r?.src ? { src: r.src } : {}) };   // äldre källa behålls
     if (r) data.oneOffs = data.oneOffs.map((x) => (x.id === r.id ? o : x)); else data.oneOffs.push(o);
   } else {
     if (item) {

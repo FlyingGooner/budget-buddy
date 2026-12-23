@@ -804,3 +804,4 @@ html:not([data-theme="chalk"]) .set-group-wrap > summary.set-group:has(> .sect-s
 #ld-error:empty { display: none; }
 .add-pair { grid-template-columns: minmax(0, 1fr); }   /* 2026-12-23: Alla poster borttagen – Lägg till ensam och helbred */
 button.prev-left { width: 100%; border: 0; border-bottom: 1px solid var(--outline-variant); border-radius: 0; background: none; font: inherit; font-size: .9375rem; color: var(--on-surface-variant); text-align: left; cursor: pointer; padding-left: 0; padding-right: 0; padding-top: 0; }
+.row2:has(> .field[hidden]) { grid-template-columns: minmax(0, 1fr); }   /* 2026-12-23: engång – Typ dold, Kategori helbred */

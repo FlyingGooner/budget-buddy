@@ -319,7 +319,10 @@
     <p class="muted" id="rd-sub"></p>
     <div id="rd-oneoff-fields">
       <label class="field"><span>Namn</span><input id="rd-name" maxlength="60" autocomplete="off"></label>
-      <label class="field"><span>Typ</span><select id="rd-type"><option value="expense">Kostnad</option><option value="income">Inkomst</option></select></label>
+      <div class="row2">
+        <label class="field"><span>Typ</span><select id="rd-type"><option value="expense">Kostnad</option><option value="income">Inkomst</option></select></label>
+        <label class="field"><span>Kategori</span><select id="rd-cat"></select></label>
+      </div>
       <label class="field person-field"><span>Person (valfritt)</span><select id="rd-person"></select></label>
     </div>
     <label class="field"><span>Belopp (<span class="cur-unit">kr</span>)</span><input id="rd-amount" inputmode="decimal" autocomplete="off"></label>
