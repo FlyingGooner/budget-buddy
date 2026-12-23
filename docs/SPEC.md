@@ -235,3 +235,8 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 - Utfall: ✎ Fyll i utfall / ✎ Utfall: +X kr kvar dagen före nästa lön (kvar på kontot dagen före nästa lön; följer inte med).
 - Ändra belopp på återkommande post: växeln Nytt belopp varje månad från <månad> (`setAmountAhead`: posten avslutas månaden före och en ny tar vid; börjar den denna månad ändras bara beloppet).
 - v11: utfall som fylldes i med kalendermånader (v9–v10) flyttas en månad bakåt när lönedag > 1 (kvar den 24 dec = utfall för novembers lön).
+
+### Historik 2026-12-23 (enkel)
+- Flik Historik (views/history.js): 3/6/12 mån (förval 6, sparas inte) fram till aktuell period; tomma månader före budgeten visas inte.
+- Linjediagram (SVG, en y-axel i kr): Efter räkningar, Kostnader, Inkomster; Utfall som punkter. Validerad kategorisk palett ljus/mörk. Hårkors + ruta vid tryck/hover/piltangenter.
+- Tabell med samma tal (tillgänglighet), nyaste överst; tryck på månaden öppnar den under Månad.

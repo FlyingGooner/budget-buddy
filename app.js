@@ -4,7 +4,7 @@
 'use strict';
 
 const CONFIG = { storageKey: 'bb.data', tabKey: 'bb.tab', longPressMs: 450 };
-const TABS = ['month', 'settings'];   // 2026-12-23: Översikt borttagen
+const TABS = ['month', 'history', 'settings'];   // 2026-12-23: Historik tillbaka (enkel)
 const $ = (id) => document.getElementById(id);
 
 let data = loadData(store.get(CONFIG.storageKey));
@@ -129,7 +129,8 @@ function withUndo(label, change) {
 // Bakåt (som fns v0.16.8 och sn v0.14): flikbyte = pushState, popstate visar fliken ur hashen. Första fliken vid start
 // ersätter steget (replaceState), så appen stängs när man backar förbi den.
 function showTab(name, push = true) {
-  if (name === 'items' || name === 'stats' || name === 'overview') name = 'month';
+  if (name === 'items' || name === 'overview') name = 'month';
+  if (name === 'stats') name = 'history';
   if (!TABS.includes(name)) name = 'month';
   // Leaving Inställningar folds its sections again (as in the other apps).
   // 2026-11-17: varje flikbyte (även tryck på samma flik) fäller ihop allt igen – kategorier, formulär, inställningar.
@@ -144,6 +145,7 @@ function showTab(name, push = true) {
     if (b.dataset.tab === navName) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   store.set(CONFIG.tabKey, name);
+  if (name === 'history' && typeof renderHistory === 'function') renderHistory();   // diagrammet mäts när fliken syns
 }
 $('nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');

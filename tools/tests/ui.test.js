@@ -130,7 +130,7 @@ T.test('import av fil med fel text visar fel och ändrar inget', async () => {
 T.test('elak text visas som text, inga img i sidan', () => { T.eq(document.querySelectorAll('main img:not(.shot)').length, 0); });
 T.test('Hjälp: 11 avsnitt (som rubrikerna i docs/MANUAL.md), alla bilder laddas', async () => {
   const help = document.querySelector('#tab-settings .help');
-  T.eq(help.querySelectorAll('details').length, 11);
+  T.eq(help.querySelectorAll('details').length, 12);
   const imgs = [...help.querySelectorAll('img.shot')];
   T.eq(imgs.length, 2);   // installationsbilderna (Android, iPhone)
   showTab('settings', false);   // loading="lazy": the pictures load only when the tab is shown
@@ -213,10 +213,11 @@ T.test('Utfall (2026-12-23): fylls i och visas i månaden, följer inte med till
   data.recurring.push({ id: 'lf2', name: 'Lön L', type: 'income', amount: 100000, category: 'salary', start: '2026-01' });
   save(); setMonth(cur); await T.wait();
   const inc0 = monthTotals(data, next).income;
-  [...document.querySelectorAll('#summary .left-entry button')][0].click();
+  document.querySelector('#summary .sum-out').click();
   await T.until(() => $id('left-dialog').open, 'rutan öppnades inte');
   $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
-  await T.until(() => /Utfall: \+5\s000\skr kvar dagen före (nästa lön|\S+lönen)/.test($id('summary').textContent), $id('summary').textContent);
+  await T.until(() => /\+5\s000\skr/.test(document.querySelector('#summary .sum-out-n').textContent), $id('summary').textContent);
+  T.ok(document.querySelector('#summary .big-row .big + .sum-out'), 'Utfall till höger om beloppet');
   T.eq(monthTotals(data, next).income, inc0, 'räknas inte in i nästa månad');
   setMonth(next); await T.wait();
   T.eq(document.querySelectorAll('#summary .prev-left').length, 0, 'ingen Kvar från-rad');
@@ -321,4 +322,24 @@ T.test('Tillbaka i appen fäller ihop allt igen (2026-12-23)', async () => {
   document.dispatchEvent(new Event('visibilitychange')); await T.wait();
   T.eq(document.querySelectorAll('#tab-month details[open]').length, 0, 'hopfällt');
   data.recurring = data.recurring.filter((r) => !r.id.startsWith('fv')); save();
+});
+T.test('Historik (2026-12-23): 3/6/12 mån, diagram och tabell, tryck på en månad öppnar den', async () => {
+  data.recurring.push({ id: 'hi1', name: 'Lön H', type: 'income', amount: 300000, category: 'salary', start: addMonths(activeMonth(), -8) });
+  save();
+  showTab('history'); await T.wait();
+  T.ok(!$id('tab-history').hidden, 'fliken visas');
+  T.eq([...document.querySelectorAll('#hist-range .seg-btn')].map((b) => b.textContent), ['3 mån', '6 mån', '12 mån']);
+  const vis = () => [...document.querySelectorAll('#hist-table tbody tr')].filter((r) => !r.closest('[hidden]')).length;
+  T.eq(document.querySelectorAll('#hist-table tbody tr').length, 6, '6 månader förvalt');
+  T.eq(vis(), 3, 'bara de 3 senaste syns');
+  document.querySelector('.h-more-btn').click(); await T.wait();
+  T.eq(vis(), 6, 'Visa fler fäller ut');
+  [...document.querySelectorAll('#hist-range .seg-btn')][0].click(); await T.wait();
+  T.eq(document.querySelectorAll('#hist-table tbody tr').length, 3);
+  [...document.querySelectorAll('#hist-range .seg-btn')][2].click(); await T.wait();
+  { const n = document.querySelectorAll('#hist-table tbody tr').length; T.ok(n >= 9 && n <= 12, '12 mån (från första månaden med poster): ' + n); }
+  T.ok(document.querySelectorAll('#hist-chart polyline.h-line').length === 3, 'tre linjer');
+  document.querySelector('#hist-table tbody .h-goto').click(); await T.wait();
+  T.ok(!$id('tab-month').hidden && month === activeMonth(), 'öppnar månaden');
+  data.recurring = data.recurring.filter((r) => r.id !== 'hi1'); save();
 });

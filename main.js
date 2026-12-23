@@ -210,6 +210,7 @@ function render() {
   renderMonth();
   renderItems();
   renderSettings();
+  renderHistory();
   renderPwd();
 }
 

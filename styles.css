@@ -831,3 +831,55 @@ button.prev-left { width: 100%; border: 0; border-bottom: 1px solid var(--outlin
 #month-title .m-span { letter-spacing: .01em; }
 .fold-plain h2 { padding-bottom: 0; }
 .fold-plain > .muted.small { margin: 8px 0 0; }
+/* ---------- Historik (2026-12-23) ---------- */
+.hist-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin: 0 2px 12px; }
+.hist-head #hist-sub { margin: 0; }
+.seg-ctl { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-full); background: var(--surface-container); }
+.seg-btn { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: none; color: var(--on-surface-variant); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+.seg-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+#hist-chart { --h1: #257de0; --h2: #f47230; --h3: #00b894; --h4: #6a4ce2; position: relative; }
+@media (prefers-color-scheme: dark) { #hist-chart { --h1: #338ced; --h2: #e76624; --h3: #00a888; --h4: #9887ef; } }
+:root[data-theme="dark"] #hist-chart { --h1: #338ced; --h2: #e76624; --h3: #00a888; --h4: #9887ef; }
+:root[data-theme="light"] #hist-chart { --h1: #257de0; --h2: #f47230; --h3: #00b894; --h4: #6a4ce2; }
+.h-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 8px; padding: 0; list-style: none; font-size: .8125rem; color: var(--on-surface-variant); }
+.h-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.h-key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: currentColor; flex: none; }
+.h-key-dot { width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); }
+.h-key.h-s1 { color: var(--h1); } .h-key.h-s2 { color: var(--h2); } .h-key.h-s3 { color: var(--h3); } .h-key.h-s4 { color: var(--h4); }
+.h-plot { position: relative; }
+.h-svg { display: block; width: 100%; height: auto; touch-action: pan-y; outline: none; overflow: visible; }
+.h-svg:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: var(--r-sm); }
+.h-grid { stroke: var(--outline-variant); stroke-width: 1; opacity: .7; }
+.h-zero { stroke: var(--outline); stroke-width: 1; }
+.h-ylab, .h-xlab { fill: var(--on-surface-variant); font-size: 11px; font-variant-numeric: tabular-nums; }
+.h-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.h-line.h-s1 { stroke: var(--h1); } .h-line.h-s2 { stroke: var(--h2); } .h-line.h-s3 { stroke: var(--h3); }
+.h-dot { stroke: var(--surface-container); stroke-width: 2; }
+.h-dot.h-s1 { fill: var(--h1); } .h-dot.h-s2 { fill: var(--h2); } .h-dot.h-s3 { fill: var(--h3); } .h-dot.h-s4 { fill: var(--h4); }
+.h-cross { stroke: var(--on-surface-variant); stroke-width: 1; stroke-dasharray: 3 3; }
+.h-tip { position: absolute; top: 0; min-width: 150px; padding: 8px 10px; border-radius: var(--r-md); background: var(--surface-container-highest, var(--surface-container-high)); box-shadow: 0 4px 16px rgba(0,0,0,.22); pointer-events: none; z-index: 2; }
+.h-tip p { margin: 0; }
+.h-tip-m { font-size: .75rem; color: var(--on-surface-variant); margin-bottom: 4px !important; }
+.h-tip-r { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 6px; font-size: .8125rem; line-height: 1.6; }
+.h-tip-r strong { font-variant-numeric: tabular-nums; order: 3; justify-self: end; }
+.h-tip-r .h-key { order: 1; } .h-tip-r span:last-child { order: 2; color: var(--on-surface-variant); }
+.hist-empty { margin: 8px 0; }
+#hist-table { margin-top: 12px; }
+.h-table-wrap { overflow-x: auto; }
+.h-table { width: 100%; border-collapse: collapse; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.h-table th, .h-table td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--outline-variant); white-space: nowrap; }
+.h-table thead th { font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--on-surface-variant); }
+.h-table .num { text-align: right; }
+.h-table tbody tr:last-child > * { border-bottom: 0; }
+.h-table .neg { color: var(--error); }
+.h-goto { font-weight: 600; padding: 0; min-height: 0; }
+.h-more-btn { display: block; margin: 8px auto 0; min-height: 40px; font-weight: 600; font-size: .875rem; }
+/* 2026-12-23: Utfall – en liten knapp till höger om beloppet (visar summan) */
+.big-row { flex-wrap: nowrap; }
+#summary .big { white-space: nowrap; min-width: 0; font-size: clamp(1.75rem, 8.2vw, 2.25rem); }
+.sum-out { flex: none; display: inline-flex; align-items: baseline; gap: 6px; min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--r-full); background: var(--surface-container-high); color: var(--on-surface); font: inherit; cursor: pointer; transition: background-color .18s ease, transform .18s ease; align-self: center; }
+.sum-out:active { transform: scale(.97); }
+.sum-out-l { font-size: .8125rem; font-weight: 500; color: var(--on-surface-variant); line-height: 36px; }
+.sum-out-n { font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum-out.empty { background: none; box-shadow: inset 0 0 0 1px var(--outline-variant); }
+.sum-out.empty .sum-out-l { color: var(--primary); font-weight: 600; }

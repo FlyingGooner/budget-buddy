@@ -91,17 +91,23 @@ function renderMonth() {
   // (raden Kvar från … överst borttagen). Sparas som förut under nästa månad (LEFT_NAME), som inte räknar in den.
   const outLeft = leftEntry(addMonths(month, 1));
   const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
+  // 2026-12-23 (önskemål): Utfall står till höger om Efter räkningar – planerat och verkligt bredvid varandra. Tryck för att
+  // fylla i eller ändra (innevarande och tidigare månader).
+  const nextPay = payDay() > 1 ? monthName(addMonths(month, 1)) + 'lönen' : 'nästa lön';
+  const outBox = month <= activeMonth() ? el('button', { type: 'button', class: 'sum-out' + (outLeft ? '' : ' empty'),
+    'aria-label': outLeft ? `Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${nextPay}. Ändra` : `Fyll i utfall: kvar på kontot dagen före ${nextPay}`,
+    on: { click: stop(() => openLeftDialog()) } },
+    // Liten knapp i samma rad som beloppet: "Utfall +3 744 kr", eller "✎ Utfall" innan det är ifyllt (2026-12-23).
+    el('span', { class: 'sum-out-l', text: outLeft ? 'Utfall' : '✎ Utfall' }),
+    outLeft ? el('span', { class: 'sum-out-n ' + (signedLeft(outLeft) < 0 ? 'neg' : ''), text: kr(signedLeft(outLeft), true) }) : null) : null;
   fill($('summary'), fold('kvar', [
     el('h2', { text: leftWord }),
-    el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
-    // 2026-11-18: beloppen står i korten nedan – här bara jämförelsen, stapeln och färgernas namn.
+    el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) }), outBox),
+    // 2026-11-18: beloppen står i korten nedan – här bara stapeln och färgernas namn.
     el('div', { class: 'segbar', role: 'img', 'aria-label': `Av inkomsten: kostnader ${kr(t.costs - savPay)}, sparande ${kr(savPay)}, ${leftWord.toLowerCase()} ${kr(Math.max(0, t.left))}` },
       seg('s-exp', t.costs - savPay, 'Kostnader'), seg('s-sav', savPay, 'Sparande'), seg('s-left', Math.max(0, t.left), leftWord)),
     el('div', { class: 'lgds' }, legend('s-exp', 'Kostnader'), savPay ? legend('s-sav', 'Sparande') : null,
       t.left > 0 ? legend('s-left', leftWord) : null),
-    // 2026-12-23: fyll i vad som blev kvar – visas här, följer inte med.
-    month <= activeMonth() ? el('p', { class: 'left-entry' }, el('button', { type: 'button', class: 'link', on: { click: stop(() => openLeftDialog()) },
-      text: outLeft ? `✎ Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${payDay() > 1 ? monthName(addMonths(month, 1)) + 'lönen' : 'nästa lön'}` : '✎ Fyll i utfall' })) : null,   // t.ex. "dagen före decemberlönen"
     ],
     perPerson(rows)));
 
