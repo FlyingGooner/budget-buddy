@@ -222,8 +222,6 @@ addEventListener('offline', updateOnline);
 function render() {
   document.querySelectorAll('.cur-unit').forEach((n) => { n.textContent = unit(); });   // hemvalutan i fältens etiketter
   renderMonth();
-  renderOverview();
-  renderStats();
   renderItems();
   renderSettings();
   renderPwd();
@@ -249,7 +247,6 @@ document.addEventListener('visibilitychange', () => {
   const now = activeMonth();
   if (now !== shownMonth) {
     if (month === shownMonth) month = now;
-    if (overviewStart === shownMonth) overviewStart = now;
     shownMonth = now;
   }
   purge();
@@ -290,7 +287,7 @@ $('csv-export').addEventListener('click', () => {
   }
   // 2026-11-21: sparkontonas ifyllda värden – för analys i t.ex. Excel.
   for (const a of data.accounts) for (const m of Object.keys(a.balances).sort())
-    rows.push([m, a.name, tr('Sparkonto'), tr('Värde'), '', a.balances[m] / 100, a.currency, '', '']);
+    rows.push([m, a.name, tr('Sparkonto'), tr('Värde'), '', a.balances[m] / 100, home(), '', '']);
   const text = Csv.build(['Månad', 'Namn', 'Typ', 'Kategori', 'Person', 'Belopp', 'Valuta', 'Återkommande', 'Ändrad denna månad'], rows);
   snackbar(Csv.download(`budget-buddy-${isoToday()}.csv`, text) ? 'CSV-filen laddas ner' : 'Kunde inte skapa filen', null, null, 3000);
 });

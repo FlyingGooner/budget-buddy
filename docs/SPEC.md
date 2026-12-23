@@ -66,22 +66,10 @@ Visar aktuell månad. Runda ◀ ▶-knappar och svep var som helst på skärmen 
 - När personer finns visar Kvar-kortet en tabell per person (In / Ut / Kvar) och Gemensamt.
 - Tryck på en rad: ändra belopp för just den här månaden (justering), eller – för avvikelser – redigera/ta bort.
 - "+ Avvikelse": namn, belopp, kostnad/inkomst, kategori (månad = den som visas).
+- **＋ Lägg till** (2026-12-23, förenklat): Inkomst, Kostnad, 🐷 Sparande och Kopiera från förra månaden. Inkomst och Kostnad visar sedan två val i samma ruta: **Återkommande** (rutan Ny post) och **Engång** (engångsrutan med typen redan vald, gäller månaden som visas). Valet "Bara den här månaden" är borttaget; i texterna heter avvikelser nu engångsposter.
 
-### Översikt
-12 månader framåt från vald startmånad (standard: innevarande).
-```
-┌──────────────────────────────┐
-│ ÖVERSIKT 2026–2027           │
-│ Nov  ▓▓▓▓▓▓▓▓░░   +3 450     │
-│ Dec  ▓▓▓▓▓▓▓▓▓▓   +1 200     │
-│ Jan  ▓▓▓▓▓▓▓▓▓▓▓! −2 100     │
-│ Feb  ▓▓▓▓▓▓▓░░░   +4 800     │
-│ …                            │
-│ Summa 12 mån      +18 300    │
-└──────────────────────────────┘
-```
-- Underskott markeras med `--error`. Tryck på en månad → öppnar den i Månad.
-- Valfritt startsaldo i Inställningar → visar även löpande saldo per månad.
+### Förenklat 2026-12-23 (borttaget)
+På användarens begäran (appen ska vara lika enkel som en Excel-flik per månad): fliken **Översikt** (Senaste och kommande månader, Jämfört, sparkontonas graf), raden **Största förändring** under knapparna i Månad och **Startsaldo** (Saldo efter månaden) är borttagna. Sparkonton är förenklade till namn, värde och sparande från lönen: sparmål, före lön, insättningar, dolda konton och annan valuta än hemvalutan är borttagna (`DATA_VERSION` 8). Ett äldre konto i annan valuta räknas om till hemvalutan en gång med kurserna; byte av hemvaluta räknar om kontona. Navigeringen har två flikar: Månad och Inställningar (en gammal länk till `#stats` visar Månad).
 
 ### Stäng månad, prognos och lönedag (borttagna 2026-12-23)
 På användarens begäran, för att göra appen enklare: varje månad är en kalendermånad (1–31) och man fyller inte i vad som blev kvar. Borttaget: Stäng månad (Kvar på kontot, pengarna följer med, avstämning av sparkonton i samma ruta, Öppna igen), påminnelserna och rutan med dagar till lön, "Inte stängd"-raden, prognosen (Kvar vid stängning, kolumnen Kvar i Översikt), kortet Förra månaden och Månad för månad (konsumtion) i Översikt, "+ Kvar från förra månaden" och inställningen Lönedag. Sparkontonas värde fyller man i på kontot.
@@ -95,45 +83,9 @@ Kreditkortsfunktionen (kryssruta, fakturor vid stängning, uppskattning) är bor
 ### Sparande
 Kostnadskategorin **Sparande** (id `savings`, standard sedan v0.5.0) är pengar som flyttas till sparande. Den räknas som kostnad (lämnar kontot, minskar Kvar) men visas separat: "Varav sparande" i Kvar-kortet och sparkvot/sparat i Statistik. Äldre sparade kategorilistor får den en gång (`settings.catsV` = 2); tas den bort kommer den inte tillbaka.
 
-### Statistik
-Följer månaden som är vald i Månad (samma ◀ ▶ och svep).
-- **Sparkonton** (v0.7.0): kort där man fyller i vad som står på sina sparkonton (t.ex. Buffert, ISK). Varje konto visar saldot för vald månad (senast ifyllda saldo till och med den månaden) och förändringen mot närmast föregående ifyllda saldo. Överst summan för alla konton. Tryck på ett konto → dialog "Saldo i <månad>" med belopp, Spara och Ta bort konto (ångra-snackbar). "+ Nytt konto" (namn) längst ner. Ett saldo per konto och månad; fyller man i igen samma månad ersätts det. Under listan staplar med totalt sparsaldo de 12 månaderna fram till vald månad (samma SVG-teknik som In och ut). Tomt läge: "Inga sparkonton än – lägg till det första". Saldona påverkar inte Kvar eller kontosaldot – de är en egen uppföljning.
-- **Valuta på sparkonton** (v0.8.0): varje konto har en valuta (SEK, USD, EUR, GBP, NOK, DKK) som väljs i saldodialogen. Saldot visas i kontots valuta med "≈ X kr" under; summan och staplarna räknas om till kronor ("≈" när något konto är i utländsk valuta). Under listan: "Omräknat till kronor: ECB:s referenskurser <datum>" (eller "Egna kurser från <datum>"). Inställningar → kortet **Valutakurser**: kr per 1 enhet för varje valuta, förifyllt med ECB:s referenskurser från `RATES_DATE` (skrivs in av `tools/update-rates.ps1`, som git-hooken `pre-commit` kör vid varje commit), Spara gör dem till egna kurser med dagens datum, "Använd appens kurser" återställer.
-- **Nyckeltal** (rutor som Vecka i follow-diet-tracker): kvar av inkomst, sparkvot (sparande av inkomst), snitt kvar per månad (de 12 senaste månaderna med poster, hela kronor), största kostnaden, sparat 12 mån och sparat den här månaden.
-- **Kostnader per kategori:** staplar, störst först.
-- **In och ut, 12 månader:** inline-SVG med staplar för inkomster och kostnader fram till vald månad (vald månad markerad). Ritas med DOM (createElementNS), ingen markup-sträng, inget bibliotek.
-
-### Poster
-Två separata kort: **Inkomster** och **Kostnader**, var och en med sin lista och ett eget kort formulär.
-```
-┌──────────────────────────────┐
-│ INKOMSTER        32 000/mån  │
-│ Lön              32 000 kr   │
-│ ──────────────────────────── │
-│ Kategori [Lön ▾] Efter skatt │
-│          [ 32 000 ]          │
-│        ( Lägg till )         │
-└──────────────────────────────┘
-┌──────────────────────────────┐
-│ KOSTNADER        18 400/mån  │
-│ Hyra · Boende     9 800 kr   │
-│ Bilförsäkring · år 4 300 kr  │
-│ ──────────────────────────── │
-│ Ny kostnad [t.ex. Hyra     ] │
-│ Belopp [   ] Kategori [▾]    │
-│ Hur ofta [▾]  ( Lägg till )  │
-└──────────────────────────────┘
-```
-- **Inkomster fylls i som netto** (efter skatt, det som kommer in på kontot). Formuläret säger det tydligt: etiketten "Belopp efter skatt (kr)" och en hjälprad under.
-- **Lägg till inkomst:** två kolumner – kategori (Lön, Barnbidrag …) och belopp efter skatt, plus person om personer finns. Kategorin blir postens namn (kan ändras i Ändra-dialogen) – **alltid per månad**, inget val för hur ofta. Engångsinkomster (bonus, skatteåterbäring) läggs som avvikelse i Månad. **Lägg till kostnad:** namn, belopp, kategori, hur ofta (och person). Posten gäller från den månad som visas i Månad.
-- Tryck på en post → dialog **Ändra**: namn, belopp, hur ofta och kategori (bara kostnad), från-/till-månad, Ta bort (med ångra).
-- Avsluta en post (sätt till-månad) i stället för att radera, så att historiken finns kvar.
-- Kortrubriken visar summan per månad för poster som kommer varje månad.
-
 ### Inställningar
 - Personer (lägg till, byt namn, ta bort – med ångra).
 - Inkomstkategorier och kostnadskategorier, var för sig (lägg till, byt namn, ta bort).
-- Startsaldo och från vilken månad.
 - Valutakurser för sparkonton (se Statistik).
 - **Data:** Spara backup-fil, Läs in backup-fil, "Klistra in text" (import av inklistrad text; textexporten borttagen 2026-11-11) och sist **Radera all data** (v0.11.1, flyttad från kortet App): bekräftelsedialog som föreslår en backup-fil först, därefter snackbar "All data är raderad". Raderingen körs på klicket på Radera (`#cd-ok`), inte på dialogens `close`-händelse.
 - App: text om att data bara finns på enheten och att man ska spara en backup-fil då och då, plus egen "Installera"-knapp när `beforeinstallprompt` finns.
@@ -154,8 +106,6 @@ Allt i `localStorage` under nyckeln `bb.data`. Belopp lagras som **heltal i öre
   "settings": {
     "categories": [{ "id": "salary", "name": "Lön", "type": "income" }, { "id": "home", "name": "Boende", "type": "expense" }],
     "people": [{ "id": "p1", "name": "Anna" }],
-    "startBalance": 0,
-    "startMonth": "2026-11",
     "sort": "a-"
   },
   "recurring": [
@@ -191,8 +141,7 @@ Allt i `localStorage` under nyckeln `bb.data`. Belopp lagras som **heltal i öre
 - Kategorier har `type` (`income`/`expense`); en post får bara ha en kategori av sin egen typ, annars "Övrig inkomst"/"Övrigt". Borttagen kategori: poster flyttas dit.
 - `person`: id i `settings.people` eller `null` (= Gemensamt). Borttagen person: posterna blir gemensamma.
 - `accounts` (v0.7.0): sparkonton, max 20. `balances[månad]` = saldo i ören (heltal 0–100 000 000 kr), ett per månad, max 600 per konto. Valideras i `store.js` som övrig data (giltigt id, namn ≤ 30 tecken, giltiga månader); äldre data utan `accounts` får en tom lista.
-- `accounts[].currency` (v0.8.0): en av `CURRENCIES`, annars `SEK`; saldon i valutans minsta enhet (cent/öre). `settings.rates` (öre per enhet, heltal 1–100 000), `settings.ratesDate` (`ÅÅÅÅ-MM-DD`), `settings.ratesOwn` (bool). Egna kurser behålls bara om `ratesOwn` är `true` och allt validerar; annars gäller appens inbyggda kurser (som blir nyare vid uppdatering).
-- `accounts[].goal` (v0.12.121, valfritt): `{ amount, month? }` – sparmål i kontots valuta (> 0) och ev. månad det ska vara klart. Finns bara när det är satt; ogiltigt mål tas bort, ogiltig månad släpps.
+- `accounts[].currency` (v0.8.0, borttaget i v8 2026-12-23): sparkonton är alltid i hemvalutan; se DATA.md. `settings.rates`/`ratesDate`/`ratesOwn` finns kvar för byte av hemvaluta.
 - `settings.sort` (v0.12.17): sortering av Poster, kolumn + riktning: `a` belopp, `n` namn, `c` kategori, `s` start; `+` stigande, `-` fallande. Standard `a-`. Följer inte med i exporten.
 - `trash` (v0.12.16): papperskorg, max 200. Varje post har `d` (borttagen datum) och en av `rec` (återkommande post, med `adj` = dess avvikelser per månad), `one` (engångspost) eller `acc` (sparkonto). Valideras som levande data. Raderas för gott efter 30 dagar (vid start och när appen visas igen). Följer inte med i exporten; en import tömmer den.
 - All sparad data valideras i `store.js` innan den används (typer, belopp heltal inom rimligt intervall, giltiga månader, kända id:n). Trasig data ger standardvärden, aldrig blank skärm.

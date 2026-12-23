@@ -4,14 +4,13 @@
 'use strict';
 
 const CONFIG = { storageKey: 'bb.data', tabKey: 'bb.tab', longPressMs: 450 };
-const TABS = ['month', 'stats', 'settings'];   // 2026-11-18: Poster borttagen   // 2026-11-18: Historik ingår i Översikt (stats)
+const TABS = ['month', 'settings'];   // 2026-12-23: Översikt borttagen
 const $ = (id) => document.getElementById(id);
 
 let data = loadData(store.get(CONFIG.storageKey));
 // Aktuell månad i appen: kalendermånaden (2026-12-23: Stäng månad och Lönedag borttagna).
 const activeMonth = () => currentMonth();
 let month = activeMonth();
-let overviewStart = activeMonth();
 let dialogRow = null;     // row in the month dialog (null = new one-off)
 
 // ---------- DOM helper (textContent + setAttribute only) ----------
@@ -126,8 +125,7 @@ function withUndo(label, change) {
 // Bakåt (som fns v0.16.8 och sn v0.14): flikbyte = pushState, popstate visar fliken ur hashen. Första fliken vid start
 // ersätter steget (replaceState), så appen stängs när man backar förbi den.
 function showTab(name, push = true) {
-  if (name === 'overview') name = 'stats';
-  if (name === 'items') name = 'month';
+  if (name === 'items' || name === 'stats' || name === 'overview') name = 'month';
   if (!TABS.includes(name)) name = 'month';
   // Leaving Inställningar folds its sections again (as in the other apps).
   // 2026-11-17: varje flikbyte (även tryck på samma flik) fäller ihop allt igen – kategorier, formulär, inställningar.
@@ -148,7 +146,7 @@ $('nav').addEventListener('click', (e) => {
   if (!b) return;
   // 2026-11-17: tryck på en flik i menyn går alltid till aktuell period (Månad, Trend och Historik).
   const now = activeMonth();
-  if (month !== now || overviewStart !== now) { month = now; overviewStart = now; render(); }
+  if (month !== now) { month = now; render(); }
   showTab(b.dataset.tab);
 });
 // Lager (nav.js): varje öppen ruta och markeringsläget är ett steg. Bakåt stänger det översta; Spara/Avbryt/✕ går

@@ -33,8 +33,6 @@
   <script defer blocking="render" src="store.js"></script>
   <script defer blocking="render" src="app.js"></script>
   <script defer blocking="render" src="views/month.js"></script>
-  <script defer blocking="render" src="views/overview.js"></script>
-  <script defer blocking="render" src="views/stats.js"></script>
   <script defer blocking="render" src="views/accounts.js"></script>
   <script defer blocking="render" src="views/items.js"></script>
   <script defer blocking="render" src="views/settings.js"></script>
@@ -45,7 +43,6 @@
 
 <nav id="nav" aria-label="Huvudmeny">
   <button type="button" data-tab="month" aria-current="page"><span class="pill" aria-hidden="true">📅</span><span>Månad</span></button>
-  <button type="button" data-tab="stats"><span class="pill" aria-hidden="true">📊</span><span>Översikt</span></button>
   <button type="button" data-tab="settings"><span class="pill" aria-hidden="true">⚙️</span><span>Inst.</span></button>
 </nav>
 
@@ -67,23 +64,7 @@
         <button type="button" class="btn filled add-any" id="add-any">＋ Lägg till</button>
         <button type="button" class="btn tonal add-all" id="all-items">☰ Alla poster</button>
       </div>
-      <div class="month-hints" id="month-hints" hidden></div>
     </div>
-  </section>
-
-  <!-- Statistik (follows the month chosen in Månad) -->
-  <section class="tab" id="tab-stats" hidden>
-    <div class="col">
-      <div class="card cat-cmp" id="cat-cmp" hidden></div>
-      <div class="card" id="stats-accounts">
-        <h2>🐷 Sparkonton</h2>
-        <p class="acc-big"><span id="acc-total"></span><span class="acc-total-diff" id="acc-total-diff"></span></p>
-        <div id="acc-chart"></div>
-        <p class="muted small" id="acc-rates"></p>
-        
-      </div>
-    </div>
-    <div class="col" id="overview"></div>
   </section>
 
   <!-- Inställningar -->
@@ -121,17 +102,6 @@
             <label class="field grow"><span>Ny kostnadskategori</span><input name="name" maxlength="40" autocomplete="off"></label>
             <button type="submit" class="btn tonal">Lägg till</button>
           </form>
-          </div>
-        </details>
-        <details class="card set-sec">
-          <summary><span class="set-title">Startsaldo</span><span class="sect-sub" id="sum-start"></span></summary>
-          <div class="set-body">
-          <p class="muted small">Valfritt. Visar löpande saldo i översikten från vald månad.</p>
-          <div class="row2">
-            <label class="field"><span>Saldo (<span class="cur-unit">kr</span>)</span><input id="s-balance" inputmode="decimal" autocomplete="off"></label>
-            <label class="field"><span>Från månad</span><select id="s-month"></select></label>
-          </div>
-          <div class="actions"><span class="spacer"></span><button type="button" class="btn tonal" id="s-save">Spara</button></div>
           </div>
         </details>
       </details>
@@ -214,7 +184,7 @@
       <div class="card help" lang="sv" data-no-tr>
         <h2>Hjälp</h2>
         <details><summary>Kom igång</summary>
-          <p>Under Månad finns knappen ＋ Lägg till. Välj Inkomst (lön efter skatt), Kostnad (hyra, el, lån …), Sparande eller Bara den här månaden (en avvikelse).</p>
+          <p>Under Månad finns knappen ＋ Lägg till. Välj Inkomst (lön efter skatt), Kostnad (hyra, el, lån …) eller Sparande. Inkomst och kostnad frågar sedan Återkommande (varje månad, kvartal eller år) eller Engång (bara månaden du tittar på, t.ex. en bonus eller en resa).</p>
           <p>Allt läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.</p>
         </details>
         <details><summary>Månad</summary>
@@ -225,34 +195,26 @@
           <p>Tryck på en rad för att ändra beloppet den här månaden. Under Mer finns Ändra posten (alla månader) (namn, belopp, kategori, period), Hoppa över den här månaden, Återställ till ordinarie och Ta bort. + Lägg till i Boende lägger till en kostnad med samma kategori, person och hur ofta.</p>
           <p>Byt månad med ◀ ▶ eller svep. Tryck på Månad i menyn för att komma tillbaka till aktuell månad.</p>
           <p>＋ Lägg till och ☰ Alla poster ligger på en rad längst ner. ☰ Alla poster visar alla återkommande poster, även avslutade och kommande. Posterna står med störst belopp först, både där och i Månad. Tryck på en för att ändra den.</p>
-          <p>Under knapparna står vilken kategori som ändrats mest mot förra månaden.</p>
-          <p>Senaste och kommande månader (Översikt): efter räkningar för de tre senaste månaderna överst, sedan för de tre närmaste (tryck Visa alla 12 månader för resten). Tryck på en månad för att öppna den.</p>
-          <p>Sparmål (valfritt): öppna ett sparkonto och tryck + Sparmål. Skriv ett belopp och, om du vill, en månad det ska vara klart. Under kontot visas hur långt du har kommit, när du når målet i nuvarande takt och – med datum – vad som behövs per månad för att hinna. Töm fältet för att ta bort målet.</p>
           <p>Tryck på en post för att ändra den. Beloppet överst gäller bara månaden du tittar på; resten ligger under Mer. Ta bort lägger posten i papperskorgen.</p>
           <p>Vill du avsluta en post, fyll i Till månad. Poster som har slutat eller inte börjat syns i de månader de gäller.</p>
-          <p>＋ Lägg till → Kopiera från förra månaden (syns när förra månaden har avvikelser) lägger in förra månadens avvikelser även den här månaden. Ångra finns direkt efteråt.</p>
+          <p>＋ Lägg till → Kopiera från förra månaden (syns när förra månaden har engångsposter) lägger in förra månadens engångsposter även den här månaden. Ångra finns direkt efteråt.</p>
         </details>
         <details><summary>Sparande</summary>
-          <p>Sparande och sparkonto är samma sak. ＋ Lägg till → 🐷 Sparande väljer eller skapar ett konto med Värde, Från lönen / mån och Före lön / mån.</p>
-          <p>Från lönen är en kostnad: den står under Kostnader → Sparande och minskar Efter räkningar. Före lön (t.ex. aktier via jobbet) kommer aldrig in på lönekontot och påverkar inte budgeten. Båda räknas i Sparat i månaden.</p>
+          <p>Sparande och sparkonto är samma sak. ＋ Lägg till → 🐷 Sparande väljer eller skapar ett konto med namn, Värde och Från lönen / mån.</p>
+          <p>Från lönen är en kostnad: den står under Kostnader → Sparande och minskar Efter räkningar, och räknas i Sparat i månaden.</p>
           <p>Värdet räknas upp med sparandet varje månad (märkt ≈). Tryck på kontot och skriv in det verkliga värdet från banken när du vill, så räknas kommande månader upp därifrån. Fonder rör sig, så det uppräknade värdet är bara en uppskattning.</p>
-          <p>Raden Totalt sparat i Månad visar summan i din valuta; tryck för att se varje konto. Konton i annan valuta visar sitt eget belopp inom parentes, t.ex. (730 USD).</p>
-          <p>Tryck på ett konto (under Totalt sparat, Kostnader → Sparande eller Alla poster) för att ändra det. Under Fler inställningar: namn, valuta, sparmål, Visa i Månad och Ta bort konto (det hamnar i papperskorgen). Ett dolt konto räknas fortfarande i Totalt sparat. När du sparar visas Ångra en stund.</p>
-          <p>Summan och en graf över alla konton finns i Översikt.</p>
+          <p>Raden Totalt sparat i Månad visar summan; tryck för att se varje konto. Alla konton är i din valuta.</p>
+          <p>Tryck på ett konto (under Totalt sparat, Kostnader → Sparande eller Alla poster) för att ändra det. Under Fler inställningar: namn och Ta bort konto (det hamnar i papperskorgen). När du sparar visas Ångra en stund.</p>
         </details>
         <details><summary>Kreditkort</summary>
           <p>Lägg in fakturan som en vanlig kostnad (kategorin Kreditkort). Skiljer sig fakturan en månad, ändra beloppet för just den månaden.</p>
-        </details>
-        <details><summary>Översikt</summary>
-          <p>Sparkontonas summa med graf, och Senaste och kommande månader (se Månad).</p>
-          <p>Kortet Jämfört visar månadens kostnader per kategori mot snittet de 6 månaderna före (strecket). ⚠️ = mer än 20 % och minst 100 kr över snittet. Under det: inkomster, kostnader och kvar mot samma månad i fjol.</p>
         </details>
         <details><summary>Personer och kategorier</summary>
           <p>Valfritt: lägg till personerna i hushållet under Inställningar → Hushåll. Varje post kan då höra till en person eller vara gemensam, och kortet visar In, Ut och Efter räkningar per person. Delat lika visar vad som blir kvar per person om det gemensamma delas lika.</p>
           <p>Kategorierna kan byta namn, läggas till och tas bort.</p>
         </details>
         <details><summary>Valuta och kurser</summary>
-          <p>Hemvalutan väljs under Inställningar → Valuta (kronor, euro, dollar, pund, norska eller danska kronor). Byter du räknas alla belopp om (Ångra finns). Sparkonton behåller sin egen valuta.</p>
+          <p>Hemvalutan väljs under Inställningar → Valuta (kronor, euro, dollar, pund, norska eller danska kronor). Byter du räknas alla belopp om, även sparkontona (Ångra finns).</p>
           <p>Appen har ECB:s referenskurser inbyggda. De uppdateras varje vardag när appen uppdateras – appen hämtar aldrig kurser själv. Egna kurser går att skriva in under Valutakurser.</p>
         </details>
         <details><summary>Papperskorg</summary>
@@ -286,7 +248,7 @@
       <div class="card help" lang="en" data-no-tr>
         <h2>Help</h2>
         <details><summary>Get started</summary>
-          <p>Under Month there is the ＋ Add button. Choose Income (salary after tax), Cost (rent, electricity, loans …), Saving or Only this month (a one-off).</p>
+          <p>Under Month there is the ＋ Add button. Choose Income (salary after tax), Cost (rent, electricity, loans …) or Saving. Income and cost then ask Recurring (every month, quarter or year) or One-off (only the month you are viewing, e.g. a bonus or a trip).</p>
           <p>Everything is entered once and then applies every month. The app works out what is left.</p>
         </details>
         <details><summary>Month</summary>
@@ -297,34 +259,26 @@
           <p>Tap a row to change the amount for this month. Under More you find Edit item (all months) (name, amount, category, period), Skip this month, Reset to regular and Delete. + Add to Housing adds a cost with the same category, person and frequency.</p>
           <p>Change month with ◀ ▶ or swipe. Tap Month in the menu to return to the current month.</p>
           <p>＋ Add and ☰ All items are on one row at the bottom. ☰ All items shows all recurring items, including ended and upcoming ones. Items are listed with the largest amount first, both there and in Month. Tap one to change it.</p>
-          <p>Below the buttons you see which category changed the most since last month.</p>
-          <p>Recent and upcoming months (Overview): after bills for the last three months at the top, then for the next three (tap Show all 12 months for the rest). Tap a month to open it.</p>
-          <p>Savings goal (optional): open a savings account and tap + Savings goal. Enter an amount and, if you like, a month it should be done by. Below the account you see how far you have come, when you reach the goal at the current pace and – with a date – what is needed per month to make it. Empty the field to remove the goal.</p>
           <p>Tap an item to change it. The amount at the top applies only to the month you are viewing; the rest is under More. Delete puts the item in the trash.</p>
           <p>To end an item, fill in To month. Items that have ended or not started show in the months they apply to.</p>
-          <p>＋ Add → Copy from last month (shown when last month has deviations) adds last month's deviations to this month too. Undo is right there afterwards.</p>
+          <p>＋ Add → Copy from last month (shown when last month has one-off items) adds last month's one-off items to this month too. Undo is right there afterwards.</p>
         </details>
         <details><summary>Savings</summary>
-          <p>Savings and savings accounts are the same thing. ＋ Add → 🐷 Savings picks or creates an account with Value, From pay / mo and Before pay / mo.</p>
-          <p>From pay is a cost: it is listed under Expenses → Savings and reduces After bills. Before pay (e.g. shares through work) never reaches your pay account and does not affect the budget. Both count in Saved this month.</p>
+          <p>Savings and savings accounts are the same thing. ＋ Add → 🐷 Savings picks or creates an account with a name, Value and From pay / mo.</p>
+          <p>From pay is a cost: it is listed under Expenses → Savings, reduces After bills and counts in Saved this month.</p>
           <p>The value goes up with the saving every month (marked ≈). Tap the account and enter the real value from the bank whenever you like, and the coming months count up from there. Funds move, so the counted-up value is only an estimate.</p>
-          <p>The Total saved row in Month shows the sum in your currency; tap to see each account. Accounts in another currency show their own amount in brackets, e.g. (730 USD).</p>
-          <p>Tap an account (under Total saved, Expenses → Savings or All items) to change it. Under More settings: name, currency, savings goal, Show in Month and Delete account (it goes to the trash). A hidden account still counts in Total saved. When you save, Undo is shown for a moment.</p>
-          <p>The total and a chart of all accounts are in Overview.</p>
+          <p>The Total saved row in Month shows the sum; tap to see each account. All accounts are in your currency.</p>
+          <p>Tap an account (under Total saved, Expenses → Savings or All items) to change it. Under More settings: name and Delete account (it goes to the trash). When you save, Undo is shown for a moment.</p>
         </details>
         <details><summary>Credit cards</summary>
           <p>Add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.</p>
-        </details>
-        <details><summary>Overview</summary>
-          <p>The savings accounts total with a chart, and Recent and upcoming months (see Month).</p>
-          <p>The Compared card shows the month's costs per category against the average of the 6 months before (the line). ⚠️ = more than 20 % and at least 100 kr above. Below: income, costs and left against the same month last year.</p>
         </details>
         <details><summary>People and categories</summary>
           <p>Optional: add the people in the household under Settings → Household. Each item can then belong to a person or be shared, and the card shows In, Out and After bills per person. Split evenly shows what is left per person if the shared part is split evenly.</p>
           <p>Categories can be renamed, added and removed.</p>
         </details>
         <details><summary>Currency and rates</summary>
-          <p>The home currency is chosen under Settings → Currency (kronor, euro, dollar, pound, Norwegian or Danish kroner). If you change it, all amounts are converted (Undo is available). Savings accounts keep their own currency.</p>
+          <p>The home currency is chosen under Settings → Currency (kronor, euro, dollar, pound, Norwegian or Danish kroner). If you change it, all amounts are converted, savings accounts too (Undo is available).</p>
           <p>The app has the ECB reference rates built in. They are updated every weekday when the app is updated – the app never fetches rates itself. Your own rates can be entered under Exchange rates.</p>
         </details>
         <details><summary>Trash</summary>
@@ -368,7 +322,7 @@
         <label class="field"><span>Ny inkomst (per månad)</span><select name="category"></select></label>
         <label class="field amt"><span>Efter skatt (<span class="cur-unit">kr</span>)</span><input name="amount" inputmode="decimal" autocomplete="off"></label>
         <label class="field person-field grow"><span>Person (valfritt)</span><select name="person"></select></label>
-        <p class="muted small hint-row">Nettobelopp per månad, efter skatt. Engångsinkomster läggs som avvikelse i Månad.</p>
+        <p class="muted small hint-row">Nettobelopp per månad, efter skatt.</p>
         <button type="submit" class="btn filled">Lägg till</button>
         <p class="error" role="alert"></p>
       </form>
@@ -392,11 +346,15 @@
 <dialog id="add-dialog" aria-labelledby="add-title">
   <h2 id="add-title">Lägg till</h2>
   <div class="add-pick">
-    <button type="button" class="extra" data-add="income"><b>Inkomst</b><span class="muted">Lön efter skatt, bidrag …</span></button>
-    <button type="button" class="extra" data-add="expense"><b>Kostnad</b><span class="muted">Hyra, el, lån – varje månad</span></button>
-    <button type="button" class="extra" data-add="account"><b>🐷 Sparande</b><span class="muted">Ett sparkonto: från lönen och/eller före lön</span></button>
-    <button type="button" class="extra" data-add="oneoff"><b>Bara den här månaden</b><span class="muted">Avvikelse, t.ex. en resa</span></button>
+    <button type="button" class="extra" data-step="income"><b>Inkomst</b><span class="muted">Lön efter skatt, bidrag, bonus …</span></button>
+    <button type="button" class="extra" data-step="expense"><b>Kostnad</b><span class="muted">Hyra, el, lån, en resa …</span></button>
+    <button type="button" class="extra" data-add="account"><b>🐷 Sparande</b><span class="muted">Ett sparkonto: från lönen</span></button>
     <button type="button" class="extra" data-add="copyprev" id="add-copyprev" hidden><b>Kopiera från förra månaden</b><span class="muted" id="add-copyprev-sub"></span></button>
+  </div>
+  <!-- 2026-12-23: Inkomst/Kostnad → återkommande eller engång -->
+  <div class="add-pick" id="add-step" hidden>
+    <button type="button" class="extra" id="add-rec"><b>Återkommande</b><span class="muted">Varje månad (eller kvartal, år)</span></button>
+    <button type="button" class="extra" id="add-once"><b>Engång</b><span class="muted" id="add-once-sub"></span></button>
   </div>
   <div class="actions"><span class="spacer"></span><button type="button" class="btn text" id="add-cancel">Avbryt</button></div>
 </dialog>
@@ -454,22 +412,12 @@
     <h2 id="ad-title"></h2>
     <!-- 2026-11-21: förenklat – saldo och det som sätts in syns direkt, resten under Fler inställningar -->
     <div id="ad-name-new"></div>
-    <label class="field"><span id="ad-amount-label">Värde (kr)</span><input id="ad-amount" inputmode="decimal" autocomplete="off"></label>
+    <label class="field"><span>Värde (<span class="cur-unit">kr</span>)</span><input id="ad-amount" inputmode="decimal" autocomplete="off"></label>
     <p class="muted small" id="ad-sub"></p>
-    <div class="row2">
-      <label class="field"><span>Från lönen / mån (<span class="cur-unit">kr</span>)</span><input id="ad-pay" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-      <label class="field"><span>Före lön / mån (<span class="cur-unit">kr</span>)</span><input id="ad-pre" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-    </div>
-    <p class="muted small ad-hint">Från lönen är en kostnad i budgeten; före lön (t.ex. aktier via jobbet) påverkar den inte. Värdet räknas upp med båda varje månad – när du stänger månaden skriver du in det verkliga värdet.</p>
+    <label class="field"><span>Från lönen / mån (<span class="cur-unit">kr</span>)</span><input id="ad-pay" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    <p class="muted small ad-hint">Sparandet från lönen är en kostnad i budgeten. Värdet räknas upp med det varje månad – skriv in det verkliga värdet från banken när du vill.</p>
     <details class="ad-more" id="ad-more"><summary>Fler inställningar</summary>
       <label class="field" id="ad-name-wrap"><span>Namn</span><input id="ad-name" maxlength="30" autocomplete="off"></label>
-      <label class="field"><span>Valuta</span><select id="ad-currency"></select></label>
-      <button type="button" class="link" id="ad-goal-add">+ Sparmål</button>
-      <div class="row2" id="ad-goal" hidden>
-        <label class="field"><span id="ad-goal-label">Sparmål (kr)</span><input id="ad-goal-amount" inputmode="decimal" autocomplete="off"></label>
-        <label class="field"><span>Klart till (valfritt)</span><select id="ad-goal-month"></select></label>
-      </div>
-      <label class="check"><input type="checkbox" id="ad-show"><span>Visa i Månad</span></label>
       <button type="button" class="btn text danger" id="ad-delete">Ta bort konto</button>
     </details>
     <p class="error" id="ad-error" role="alert"></p>

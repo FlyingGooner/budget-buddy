@@ -24,7 +24,6 @@ function renderMonth() {
   // 2026-11-18: störst belopp först, lika belopp i bokstavsordning – samma ordning i alla kort och i Alla poster.
   const rows = rowsForMonth(data, month).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'sv'));
   const t = monthTotals(data, month);
-  const bal = balanceAfter(data, month);
 
   const income = rows.filter((r) => r.type === 'income');
   // 2026-11-21: sparande från lönen är en kostnad och står bland kostnaderna (kategorin Sparande); före och utöver lönen inte.
@@ -35,7 +34,6 @@ function renderMonth() {
   const blank = !rows.length;
   $('income-card').hidden = $('expense-card').hidden = blank;
   $('savings-card').hidden = blank || (!saving.length && !data.accounts.length);
-  monthHints(blank ? [] : rows);
   if (blank) {
     const any = data.recurring.length || data.oneOffs.length;
     const step = (n, text) => el('li', {}, el('span', { class: 'step-n', text: n }), el('span', { text }));
@@ -83,7 +81,7 @@ function renderMonth() {
     // 2026-12-23: fyll i vad som blev kvar – blir inkomst i nästa månad.
     month <= activeMonth() ? el('p', { class: 'left-entry' }, el('button', { type: 'button', class: 'link', on: { click: stop(openLeftDialog) },
       text: outLeft ? `✎ Kvar på kontot: ${kr(signedLeft(outLeft), true)} · följer med till ${monthName(addMonths(month, 1))}` : '✎ Fyll i vad som blev kvar' })) : null,
-    bal == null ? null : el('p', { class: 'muted small', text: `Saldo efter månaden: ${kr(bal)}` })],
+    ],
     perPerson(rows)));
 
   // Empty card: one quiet line with a text link to Poster (like follow-diet-tracker), not a big button.
@@ -126,17 +124,15 @@ function renderSavingsCard(saving, t) {
   const share = t.income ? Math.round((t.savings / t.income) * 100) : 0;
   const prev = addMonths(month, -1), round = (v) => Math.round(v / 100) * 100;
   const used = new Set();
-  // Dolda konton (t.ex. barnens, som inte rörs) räknas i Totalt sparat men visas inte som rad; deras sparposter döljs också.
-  const hiddenAcc = data.accounts.filter((a) => a.hidden);
   const rowsAll = data.accounts.map((a) => {
     const cur = estBalance(data, a, month), was = estBalance(data, a, prev);
     const items = saving.filter((r) => (a.feeds || []).includes(r.id)); items.forEach((r) => used.add(r.id));
     return { name: a.name, a, items, monthly: items.reduce((x, r) => x + r.amount, 0), cur,
-      now: cur ? round(toSek(cur.amount, a.currency)) : null, diff: cur && was ? round(toSek(cur.amount - was.amount, a.currency)) : null };
+      now: cur ? round(cur.amount) : null, diff: cur && was ? round(cur.amount - was.amount) : null };
   }).concat(saving.filter((r) => r.kind !== 'acc' && !used.has(r.id)).map((r) => ({ name: r.name, items: [r], monthly: r.amount })));
-  const rowsOut = rowsAll.filter((r) => !r.a || !r.a.hidden);
+  const rowsOut = rowsAll;
   const total = rowsAll.reduce((x, r) => x + (r.now || 0), 0), totalDiff = rowsAll.reduce((x, r) => x + (r.diff || 0), 0);
-  const approx = rowsAll.some((r) => r.cur?.estimated || (r.a && r.a.currency !== home()));
+  const approx = rowsAll.some((r) => r.cur?.estimated);
   // 2026-11-21: Totalt sparat också i inkomst/kostnadskortet.
   const ie = document.querySelector('#income-card .ie-sum');
   const open = (r) => (r.items.length === 1 ? openRowDialog(r.items[0]) : r.a ? openAccDialog(r.a) : null);
@@ -147,54 +143,18 @@ function renderSavingsCard(saving, t) {
       el('span', { text: data.accounts.length ? (approx ? '≈ ' : '') + kr(total) : `${kr(t.savings)}/mån` })),
     totalDiff ? el('p', { class: 'sv-diff ' + (totalDiff < 0 ? 'neg' : 'pos'), text: `${totalDiff > 0 ? '+' : '−'}${kr(Math.abs(totalDiff))} sedan ${monthShortLabel(prev).toLowerCase()}` }) : null,
     el('ul', { class: 'sv-accs' }, rowsOut.map((r) => {
-      const foreign = r.a && r.a.currency !== home();
-      const sub = [r.monthly ? `+${kr(r.monthly)}/mån` : null, r.a?.pay && r.a.pay.from <= month && (!r.a.pay.end || r.a.pay.end >= month) ? `+${kr(r.a.pay.amount)}/mån från lönen` : null, r.a?.pre && r.a.pre.from <= month ? `+${kr(r.a.pre.amount)}/mån före lön` : null, r.a?.deposits?.[month] ? `+${kr(r.a.deposits[month])} extra` : null, foreign && r.cur ? `(${money(r.cur.amount, r.a.currency)})` : null].filter(Boolean).join(' · ');
+      const sub = [r.monthly ? `+${kr(r.monthly)}/mån` : null, r.a?.pay && r.a.pay.from <= month && (!r.a.pay.end || r.a.pay.end >= month) ? `+${kr(r.a.pay.amount)}/mån från lönen` : null].filter(Boolean).join(' · ');
       return el('li', {}, el('button', { type: 'button', class: 'sv-row', 'aria-label': `${r.name}. Ändra`, on: { click: () => open(r) } },
         el('span', { class: 'sv-name' }, el('span', { text: r.name }), sub ? el('small', { text: sub }) : null),
-        el('span', { class: 'sv-val' }, el('span', { text: r.a ? (r.cur ? ((r.cur.estimated || foreign) ? '≈ ' : '') + kr(r.now) : '–') : '' }),
-          r.diff ? el('small', { class: r.diff < 0 ? 'neg' : 'pos', text: `${r.diff > 0 ? '+' : '−'}${kr(Math.abs(r.diff))}` }) : null)),
-        r.a ? goalLine(r.a) : null);
+        el('span', { class: 'sv-val' }, el('span', { text: r.a ? (r.cur ? (r.cur.estimated ? '≈ ' : '') + kr(r.now) : '–') : '' }),
+          r.diff ? el('small', { class: r.diff < 0 ? 'neg' : 'pos', text: `${r.diff > 0 ? '+' : '−'}${kr(Math.abs(r.diff))}` }) : null)));
     })),
-    hiddenAcc.length ? el('p', { class: 'sv-hidden' }, hiddenAcc.length === 1 ? '+ 1 dolt konto: ' : `+ ${hiddenAcc.length} dolda konton: `,   // tryck för att visa igen
-      ...hiddenAcc.map((a, i) => el('button', { type: 'button', class: 'link', text: (i ? ', ' : '') + a.name, on: { click: () => openAccDialog(a) } }))) : null,
     el('div', { class: 'sv-foot' },
-      el('button', { type: 'button', class: 'link', text: '+ Nytt sparande', on: { click: newAccount } }),
-      data.accounts.length ? el('button', { type: 'button', class: 'link', text: 'Utveckling ›', on: { click: () => { showTab('stats'); $('stats-accounts').scrollIntoView({ block: 'start' }); } } }) : null));
+      el('button', { type: 'button', class: 'link', text: '+ Nytt sparande', on: { click: newAccount } })));
   $('savings-card').hidden = true;
   if (ie) ie.append(savFold);
 }
 
-// Sparmål (2026-11-21, valfritt): stapel och en rad under kontot – bara information, aldrig varning.
-function goalLine(a) {
-  const g = goalStatus(data, a, month);
-  if (!g) return null;
-  const m = (v) => money(v, a.currency), ml = (x) => monthShortYear(x).toLowerCase();
-  const f = el('div', { class: 'bar-fill' }); f.style.width = g.pct + '%';
-  const text = g.reached ? `✓ Målet ${m(g.goal)} är nått`
-    : [`${g.pct} % av ${m(g.goal)}`, g.eta ? `klart ≈ ${ml(g.eta)}` : null,
-      g.need && (!g.eta || g.eta > g.target) ? `${m(g.need)}/mån för att hinna till ${ml(g.target)}` : null].filter(Boolean).join(' · ');
-  return el('div', { class: 'sv-goal' + (g.reached ? ' done' : '') }, el('span', { class: 'bar' }, f), el('small', { text }));
-}
-
-// 2026-11-21: två korta rader under knapparna – dagar till nästa lön (innevarande månad) och största kostnadsförändringen mot förra månaden.
-function monthHints(rows) {
-  const box = $('month-hints'), out = [];
-  let prog = null;
-  // 2026-11-21: dagar till lön står i rutan bredvid beloppet – ingen stapel eller rad här.
-  const byCat = (rs) => { const m = {}; for (const r of rs) if (r.type === 'expense' && r.category !== SAVINGS_CAT) m[r.category] = (m[r.category] || 0) + r.amount; return m; };
-  const prevRows = rowsForMonth(data, addMonths(month, -1));
-  if (prevRows.length) {
-    const a = byCat(rows), b = byCat(prevRows);
-    let best = null;
-    for (const c of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const d = (a[c] || 0) - (b[c] || 0);
-      if (d && (!best || Math.abs(d) > Math.abs(best.d))) best = { c, d };
-    }
-    if (best) out.push(`Största förändring: ${catName(best.c)} ${kr(best.d, true)} mot ${monthShortLabel(addMonths(month, -1)).toLowerCase()}`);
-  }
-  box.hidden = !out.length && !prog;
-  box.replaceChildren(...(prog ? [prog] : []), ...out.map((t) => el('p', { class: 'muted small', text: t })));
-}
 // Vad blev kvar (2026-12-23): skrivs in i månaden och blir avvikelsen "Kvar från förra månaden" (inkomst; underskott =
 // kostnad i Övrigt) i nästa månad. Bara en sådan per månad.
 const LEFT_NAME = 'Kvar från förra månaden';
@@ -316,7 +276,7 @@ function sharedSplit(lines) {
 
 
 function changeMonth(n) { setMonth(addMonths(month, n)); }
-function setMonth(m) { month = m; renderMonth(); renderStats(); }
+function setMonth(m) { month = m; renderMonth(); }
 $('prev-month').addEventListener('click', () => changeMonth(-1));
 $('next-month').addEventListener('click', () => changeMonth(1));
 $('month-title').addEventListener('click', () => setMonth(activeMonth()));
@@ -358,7 +318,8 @@ const personValue = (sel) => sel.value || null;
 function openRowDialog(r) {
   dialogRow = r || null;
   const isNew = !r, isOne = isNew || r.kind === 'one';
-  $('rd-title').textContent = isNew ? 'Ny avvikelse' : r.name;
+  $('rd-type').closest('label').hidden = false;
+  $('rd-title').textContent = isNew ? 'Ny engångspost' : r.name;
   $('rd-sub').textContent = isNew ? `Gäller bara ${monthLabel(month).toLowerCase()}.`
     : r.kind === 'rec' ? `Belopp för ${monthLabel(month).toLowerCase()}. Ordinarie ${kr(r.base)}.` : `Avvikelse i ${monthLabel(month).toLowerCase()}.`;
   $('rd-oneoff-fields').hidden = !isOne;
@@ -396,20 +357,41 @@ $('add-any').addEventListener('click', () => {
   // Kopiera från förra månaden (2026-12-08): förra månadens avvikelser, när det finns några som inte redan finns här.
   const n = copyableOneOffs(data, addMonths(month, -1), month);
   $('add-copyprev').hidden = !n;
-  $('add-copyprev-sub').textContent = n === 1 ? '1 avvikelse från ' + monthLabel(addMonths(month, -1)).toLowerCase() : `${n} avvikelser från ${monthLabel(addMonths(month, -1)).toLowerCase()}`;
+  $('add-copyprev-sub').textContent = n === 1 ? '1 engångspost från ' + monthLabel(addMonths(month, -1)).toLowerCase() : `${n} engångsposter från ${monthLabel(addMonths(month, -1)).toLowerCase()}`;
+  addStep(null);
   $('add-dialog').showModal();
 });
+// 2026-12-23: Inkomst/Kostnad → steg 2 i samma ruta: Återkommande eller Engång.
+let addType = null;
+function addStep(type) {
+  addType = type;
+  $('add-dialog').querySelector('.add-pick:not(#add-step)').hidden = !!type;
+  $('add-step').hidden = !type;
+  $('add-title').textContent = type === 'income' ? 'Ny inkomst' : type === 'expense' ? 'Ny kostnad' : 'Lägg till';
+  $('add-once-sub').textContent = `Bara ${monthLabel(month).toLowerCase()}, t.ex. ${type === 'income' ? 'en bonus' : 'en resa'}`;
+}
+$('add-rec').addEventListener('click', () => { const t = addType; $('add-dialog').close(); setTimeout(() => focusAdd(t), 0); });
+$('add-once').addEventListener('click', () => { const t = addType; $('add-dialog').close(); setTimeout(() => openOnceDialog(t), 0); });
+function openOnceDialog(type) {
+  openRowDialog(null);
+  $('rd-type').value = type;
+  fillCategorySelect($('rd-cat'), null, type);
+  $('rd-type').closest('label').hidden = true;   // typen är redan vald
+  $('rd-title').textContent = type === 'income' ? 'Ny engångsinkomst' : 'Ny engångskostnad';
+}
 $('add-cancel').addEventListener('click', () => $('add-dialog').close());
 $('add-dialog').addEventListener('click', (e) => {
+  const step = e.target.closest('button[data-step]')?.dataset.step;
+  if (step) { addStep(step); return; }
   const kind = e.target.closest('button[data-add]')?.dataset.add;
   if (!kind) return;
   $('add-dialog').close();
   if (kind === 'copyprev') {
     const from = addMonths(month, -1), n = copyableOneOffs(data, from, month);
-    if (n) withUndo(n === 1 ? '1 avvikelse kopierad' : `${n} avvikelser kopierade`, () => copyOneOffs(data, from, month));
+    if (n) withUndo(n === 1 ? '1 engångspost kopierad' : `${n} engångsposter kopierade`, () => copyOneOffs(data, from, month));
     return;
   }
-  setTimeout(() => (kind === 'oneoff' ? openRowDialog(null) : kind === 'account' ? openAccPick() : focusAdd(kind)), 0);
+  setTimeout(() => (kind === 'account' ? openAccPick() : focusAdd(kind)), 0);
 });
 $('rd-type').addEventListener('change', () => fillCategorySelect($('rd-cat'), null, $('rd-type').value));
 $('rd-cancel').addEventListener('click', () => $('row-dialog').close());

@@ -3,10 +3,6 @@ const $id = (i) => document.getElementById(i);
 const stored = () => JSON.parse(localStorage.getItem('bb.data'));
 
 T.test('appen startar och visar version', () => { T.ok(/^v\d+\.\d+\.\d+$/.test($id('version').textContent), 'versionsetikett'); });
-T.test('sparkonto i USD räknas om till kronor', () => {
-  T.ok($id('acc-total').textContent.includes('≈'), 'summan ska ha ≈');
-  T.ok($id('acc-rates').textContent.includes('referenskurser'), 'kursrad');
-});
 T.test('sparpost med konto: Kontot › öppnar kontots ruta (2026-11-18)', async () => {
   const a = data.accounts.find((x) => (x.feeds || []).length);
   if (!a) return;
@@ -156,9 +152,9 @@ T.test('import med fel text visar fel och ändrar inget', async () => {
   T.eq(localStorage.getItem('bb.data'), before);
 });
 T.test('elak text visas som text, inga img i sidan', () => { T.eq(document.querySelectorAll('main img:not(.shot)').length, 0); });
-T.test('Hjälp: 12 avsnitt (som rubrikerna i docs/MANUAL.md), alla bilder laddas', async () => {
+T.test('Hjälp: 11 avsnitt (som rubrikerna i docs/MANUAL.md), alla bilder laddas', async () => {
   const help = document.querySelector('#tab-settings .help');
-  T.eq(help.querySelectorAll('details').length, 12);
+  T.eq(help.querySelectorAll('details').length, 11);
   const imgs = [...help.querySelectorAll('img.shot')];
   T.eq(imgs.length, 2);   // installationsbilderna (Android, iPhone)
   showTab('settings', false);   // loading="lazy": the pictures load only when the tab is shown
@@ -194,21 +190,34 @@ T.test('Lösenordsgenerator: fyller båda fälten, Kopiera bara för genererat l
   T.eq(await done, null);
   T.eq([$id('pw-1').value, $id('pw-preview').children.length], ['', 0], 'fält och förhandsvisning töms');
 });
-T.test('bakåt går tillbaka genom besökta flikar (v0.13)', async () => {
+T.test('bakåt går tillbaka genom besökta flikar', async () => {
   const nav = (t) => document.querySelector(`#nav button[data-tab="${t}"]`).click();
   const shown = () => document.querySelector('.tab:not([hidden])')?.id;
-  nav('month'); nav('stats'); nav('settings');
+  nav('month'); nav('settings');
   T.eq([shown(), location.hash], ['tab-settings', '#settings']);
   history.back();
-  await T.until(() => shown() === 'tab-stats', 'bakåt visar Översikt');
-  history.back();
-  await T.until(() => shown() === 'tab-month', 'bakåt igen visar Månad');
+  await T.until(() => shown() === 'tab-month', 'bakåt visar Månad');
+});
+T.test('Lägg till → Kostnad → Engång öppnar engångsrutan med typen vald (2026-12-23)', async () => {
+  $id('add-any').click(); await T.wait();
+  document.querySelector('#add-dialog [data-step="expense"]').click(); await T.wait();
+  T.ok(!$id('add-step').hidden && $id('add-title').textContent === 'Ny kostnad', 'steg 2 visas');
+  $id('add-once').click();
+  await T.until(() => $id('row-dialog').open, 'engångsrutan öppnades inte');
+  T.eq([$id('rd-type').value, $id('rd-type').closest('label').hidden, $id('rd-title').textContent], ['expense', true, 'Ny engångskostnad']);
+  $id('rd-cancel').click(); await T.until(() => !$id('row-dialog').open);
+  $id('add-any').click(); await T.wait();
+  T.ok($id('add-step').hidden, 'Lägg till börjar om från första steget');
+  document.querySelector('#add-dialog [data-step="income"]').click(); await T.wait();
+  $id('add-rec').click();
+  await T.until(() => $id('new-dialog').open, 'Ny inkomst öppnades inte');
+  $id('nd-cancel').click(); await T.until(() => !$id('new-dialog').open);
 });
 T.test('Lägg till → Kopiera från förra månaden, med Ångra (2026-12-08)', async () => {
   const prev = addMonths(month, -1), n0 = data.oneOffs.length;
   data.oneOffs.push({ id: 'cp1', month: prev, name: 'Resa', type: 'expense', amount: 120000, category: 'other', person: null }); save();
   $id('add-any').click(); await T.wait();
-  T.ok(!$id('add-copyprev').hidden && /1 avvikelse/.test($id('add-copyprev-sub').textContent), 'knappen syns');
+  T.ok(!$id('add-copyprev').hidden && /1 engångspost/.test($id('add-copyprev-sub').textContent), 'knappen syns');
   $id('add-copyprev').click(); await T.wait();
   T.ok(stored().oneOffs.some((o) => o.month === month && o.name === 'Resa'), 'kopierad');
   $id('snack-action').click(); await T.wait();

@@ -35,15 +35,6 @@ function renderSettings() {
       data = loadData(data); // items of this person become shared (person: null)
     }),
   })) : el('li', { class: 'muted empty-row', text: 'Inga personer – allt räknas som gemensamt.' }));
-  $('s-balance').value = data.settings.startMonth ? krInput(Math.abs(data.settings.startBalance)) : '';
-  if (data.settings.startBalance < 0) $('s-balance').value = '-' + $('s-balance').value;
-  { // 2026-11-17: månadsväljare med appens månadsnamn (lönedag ger t.ex. "December 2026") – 3 år bakåt, 1 år framåt
-    const now = currentMonth(), sm = data.settings.startMonth;
-    const ms = Array.from({ length: 49 }, (_, i) => addMonths(now, 12 - i));
-    if (sm && !ms.includes(sm)) ms.push(sm);
-    $('s-month').replaceChildren(el('option', { value: '', text: '–' }), ...ms.sort().reverse().map((m) => el('option', { value: m, text: monthLabel(m) })));
-    $('s-month').value = sm || '';
-  }
   $('s-lang').value = I18N.lang();
   $('s-home').value = home();
   for (const c of Object.keys(DEFAULT_RATES)) $('rate-' + c).value = nf2.format(data.settings.rates[c] / 100);
@@ -55,7 +46,6 @@ function renderSettings() {
   $('sum-income').textContent = `${n('income')} st`;
   $('sum-expense').textContent = `${n('expense')} st`;
   $('sum-people').textContent = data.settings.people.length ? data.settings.people.map((p) => p.name).join(', ') : 'Inga';
-  $('sum-start').textContent = data.settings.startMonth ? `${kr(data.settings.startBalance)} från ${data.settings.startMonth}` : 'Inget';
   $('set-foot').textContent = `Budget buddy v${self.APP_VERSION} · inga externa anrop · data bara på enheten`;
   // Grupprader visar läget, som i Fitness buddy.
   const nCat = data.settings.categories.length, ppl = data.settings.people.length;
@@ -145,16 +135,5 @@ $('person-form').addEventListener('submit', (e) => {
   $('person-name').value = '';
   save();
   snackbar(`${n} lades till`, null, null, 3000);
-});
-$('s-save').addEventListener('click', () => {
-  const raw = $('s-balance').value.trim(), m = $('s-month').value;
-  if (!raw && !m) { withUndo('Startsaldo borttaget', () => { data.settings.startBalance = 0; data.settings.startMonth = null; }); return; }   // 2026-11-23: Ångra
-  const neg = raw.startsWith('-') || raw.startsWith('−');
-  const ore = parseKr(neg ? raw.slice(1) : raw || '0');
-  if (ore == null || !isMonth(m)) { snackbar('Fyll i både saldo och månad.', null, null, 4000); return; }
-  data.settings.startBalance = neg ? -ore : ore;
-  data.settings.startMonth = m;
-  save();
-  snackbar('Startsaldo sparat', null, null, 3000);
 });
 

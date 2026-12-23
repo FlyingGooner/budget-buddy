@@ -69,7 +69,7 @@ const CATS_V = 3; // settings.catsV: one-time additions to older saved category 
 
 // Dataversion (2026-11-21): loadData() kör MIGRATIONS i ordning från den sparade versionen och sparar alltid den senaste.
 // Lägg en ny funktion här när fält byter betydelse; nya valfria fält behöver ingen (loadData fyller i standardvärden).
-const DATA_VERSION = 7;
+const DATA_VERSION = 8;
 const MIGRATIONS = {
   // 1 → 2: sparkonton kan fyllas på av engångssparande (feeds kan peka på avvikelser), papperskorgen minns kontokopplingar.
   // Inga gamla fält ändrar betydelse, så inget behöver skrivas om.
@@ -130,6 +130,9 @@ const MIGRATIONS = {
   // 6 → 7 (2026-12-23): Lönedag och Stäng månad borttagna. Flytten till kalendermånader och "Kvar från förra månaden"
   // görs i loadData (oldPayday, carried), som också läser gamla backuper.
   7: (d) => d,
+  // 7 → 8 (2026-12-23): sparkonton bara i hemvalutan, utan sparmål, före lön, insättningar och dolda konton. Omräkningen görs
+  // i loadData; en export före v8 utan currency betyder SEK (packData skrev inte ut SEK), från v8 hemvalutan.
+  8: (d) => d,
 };
 function migrate(d) {
   let v = Number.isInteger(d.version) && d.version >= 1 ? d.version : DATA_VERSION;   // utan version (t.ex. papperskorgens poster) = redan aktuell
@@ -141,7 +144,7 @@ function migrate(d) {
 function emptyData() {
   return {
     version: DATA_VERSION,
-    settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [], startBalance: 0, startMonth: null, catsV: CATS_V,
+    settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [], catsV: CATS_V,
       rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, ratesOwn: false, sort: 'a-', home: 'SEK' },
     recurring: [],
     oneOffs: [],
@@ -210,8 +213,7 @@ function loadData(d) {
   }
   const catType = new Map(out.settings.categories.map((c) => [c.id, c.type]));
   const cat = (v, type) => (catType.get(v) === type ? v : FALLBACK_CAT[type]);
-  if (Number.isInteger(s.startBalance) && Math.abs(s.startBalance) <= MAX_AMOUNT) out.settings.startBalance = s.startBalance;
-  if (isMonth(s.startMonth)) out.settings.startMonth = s.startMonth;
+  // 2026-12-23: startsaldo (startBalance, startMonth) borttaget.
   if (isSort(s.sort)) out.settings.sort = s.sort;
   if (CURRENCIES.includes(s.home)) out.settings.home = s.home; // v0.13 (2026-11-15): hemvaluta, alla belopp utom sparkonton är i den
   // Exchange rates: only own (user-saved) rates are kept; otherwise the built-in ones apply (newer after an update).
@@ -292,22 +294,16 @@ function loadData(d) {
         for (const m of keys) balances[m] = a.balances[m];
       }
       seenA.add(a.id);
-      const currency = CURRENCIES.includes(a.currency) ? a.currency : 'SEK'; // v0.8.0; balances in minor units of it
+      // 2026-12-23: förenklat – kontot är alltid i hemvalutan. Ett äldre konto i annan valuta räknas om en gång med kurserna.
+      const cur0 = CURRENCIES.includes(a.currency) ? a.currency : out.settings.home;
+      if (cur0 !== out.settings.home) for (const m of Object.keys(balances)) balances[m] = Math.min(MAX_AMOUNT, convert(out, balances[m], cur0, out.settings.home));
       // feeds (2026-11-17): återkommande sparposter som fyller på kontot varje månad (beräknat saldo, se estBalance).
       const feeds = Array.isArray(a.feeds) ? [...new Set(a.feeds.filter((x) => ids.has(x)))].slice(0, 40) : [];   // 2026-11-21: även engångssparande (avvikelser)
-      // goal (2026-11-21, valfritt): { amount, month? } – sparmål i kontots valuta, ev. klart till en månad. Finns bara när det är satt.
-      const goal = isObj(a.goal) && isAmount(a.goal.amount) && a.goal.amount > 0
-        ? { amount: a.goal.amount, ...(isMonth(a.goal.month) ? { month: a.goal.month } : {}) } : null;
-      // pre (v4, 2026-11-21): { amount, from } – sätts in före lönen varje månad från och med from (i hemvalutan).
-      // deposits (v4): { månad: belopp } – insättningar utöver lönen, t.ex. en gåva (i hemvalutan).
-      const pre = isObj(a.pre) && isAmount(a.pre.amount) && a.pre.amount > 0 && isMonth(a.pre.from) ? { amount: a.pre.amount, from: a.pre.from } : null;
+      // 2026-12-23: sparmål (goal), före lön (pre), insättningar (deposits) och dolda konton (hidden) borttagna.
       // pay (v5, 2026-11-21): { amount, from, end? } – sparande från lönen varje månad (hemvaluta). En kostnad i kategorin Sparande.
       const pay = isObj(a.pay) && isAmount(a.pay.amount) && a.pay.amount > 0 && isMonth(a.pay.from)
         ? { amount: a.pay.amount, from: a.pay.from, ...(isMonth(a.pay.end) && a.pay.end >= a.pay.from ? { end: a.pay.end } : {}) } : null;
-      const deposits = {};
-      if (isObj(a.deposits)) for (const m of Object.keys(a.deposits).filter((m) => isMonth(m) && isAmount(a.deposits[m]) && a.deposits[m] > 0).sort().slice(-MAX_BALANCES)) deposits[m] = a.deposits[m];
-      out.accounts.push({ id: a.id, name, currency, balances, feeds, hidden: a.hidden === true, ...(goal ? { goal } : {}), ...(pay ? { pay } : {}), ...(pre ? { pre } : {}),
-        ...(Object.keys(deposits).length ? { deposits } : {}) });   // hidden: visas inte i Månad
+      out.accounts.push({ id: a.id, name, balances, feeds, ...(pay ? { pay } : {}) });
     }
   }
   // Papperskorg (v0.13): [{ d: removed date, rec | one | acc: the item, adj?: { month: amount } for rec }]. Each entry is
@@ -404,7 +400,6 @@ function packData(d) {
   const t = (type) => (type === 'income' ? 'i' : 'e');
   if (JSON.stringify(s.categories) !== JSON.stringify(DEFAULT_CATEGORIES)) { set.categories = s.categories.map((c) => ({ id: c.id, name: c.name, type: t(c.type) })); set.catsV = s.catsV; }
   if (s.people.length) set.people = s.people.map((p) => ({ id: p.id, name: p.name }));
-  if (s.startMonth) { set.startBalance = s.startBalance; set.startMonth = s.startMonth; }
   if (s.ratesOwn) { set.rates = { ...s.rates }; set.ratesDate = s.ratesDate; }
   if (s.home !== 'SEK') set.home = s.home;
   out.version = DATA_VERSION;   // v5: så att en gammal backup kan uppgraderas vid import
@@ -420,8 +415,7 @@ function packData(d) {
   if (d.oneOffs.length) out.oneOffs = d.oneOffs.map((o) => ({ month: o.month, ...item(o) }));
   if (Object.keys(d.adjustments).length) out.adjustments = d.adjustments;
   if (d.accounts.length) out.accounts = d.accounts.map((a) => Object.assign({ id: a.id, name: a.name },
-    a.currency !== 'SEK' ? { currency: a.currency } : {}, Object.keys(a.balances).length ? { balances: a.balances } : {},
-    a.feeds && a.feeds.length ? { feeds: a.feeds } : {}, a.hidden ? { hidden: true } : {}, a.goal ? { goal: a.goal } : {}, a.pay ? { pay: a.pay } : {}, a.pre ? { pre: a.pre } : {}, a.deposits ? { deposits: a.deposits } : {}));
+    Object.keys(a.balances).length ? { balances: a.balances } : {}, a.feeds && a.feeds.length ? { feeds: a.feeds } : {}, a.pay ? { pay: a.pay } : {}));
   return out;
 }
 
@@ -431,7 +425,7 @@ function unpackData(p) {
   const type = (v) => (v === 'i' ? 'income' : v === 'e' ? 'expense' : null);
   const list = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
   const s = isObj(p.settings) ? p.settings : {};
-  const settings = { catsV: Number.isInteger(s.catsV) ? s.catsV : Array.isArray(s.categories) ? 2 : CATS_V, startBalance: s.startBalance, startMonth: s.startMonth, home: s.home, payday: s.payday };
+  const settings = { catsV: Number.isInteger(s.catsV) ? s.catsV : Array.isArray(s.categories) ? 2 : CATS_V, home: s.home, payday: s.payday };
   if (Array.isArray(s.categories)) settings.categories = list(s.categories).map((c) => ({ id: c.id, name: c.name, type: type(c.type) }));
   if (Array.isArray(s.people)) settings.people = list(s.people).map((x) => ({ id: x.id, name: x.name }));
   if (isObj(s.rates)) { settings.rates = { ...s.rates }; settings.ratesDate = s.ratesDate; settings.ratesOwn = true; }
@@ -444,7 +438,7 @@ function unpackData(p) {
     adjustments: isObj(p.adjustments) ? p.adjustments : {},
     closed: isObj(p.closed) ? p.closed : {},
     carry: Array.isArray(p.carry) ? p.carry : [],
-    accounts: list(p.accounts).map((a) => ({ id: a.id, name: a.name, currency: a.currency ?? 'SEK', balances: isObj(a.balances) ? a.balances : {}, feeds: Array.isArray(a.feeds) ? a.feeds : [], hidden: a.hidden === true, goal: a.goal, pay: a.pay, pre: a.pre, deposits: a.deposits })),
+    accounts: list(p.accounts).map((a) => ({ id: a.id, name: a.name, currency: a.currency ?? ((Number.isInteger(p.version) ? p.version : 1) < 8 ? 'SEK' : undefined), balances: isObj(a.balances) ? a.balances : {}, feeds: Array.isArray(a.feeds) ? a.feeds : [], hidden: a.hidden === true, goal: a.goal, pay: a.pay, pre: a.pre, deposits: a.deposits })),
   };
 }
 
@@ -481,23 +475,18 @@ function shiftMonths(d, n) {
   for (const r of d.recurring) { r.start = sh(r.start); if (r.end) r.end = sh(r.end); }
   for (const o of d.oneOffs) o.month = sh(o.month);
   d.adjustments = keys(d.adjustments);
-  // 2026-11-23: även kontonas sparande, insättningar, mål och papperskorgen – annars hamnar de en månad fel.
+  // 2026-11-23: även kontonas sparande och papperskorgen – annars hamnar de en månad fel.
   for (const a of d.accounts) {
     a.balances = keys(a.balances);
-    if (a.deposits) a.deposits = keys(a.deposits);
     if (a.pay) { a.pay.from = sh(a.pay.from); if (a.pay.end) a.pay.end = sh(a.pay.end); }
-    if (a.pre) a.pre.from = sh(a.pre.from);
-    if (a.goal?.month) a.goal.month = sh(a.goal.month);
   }
   for (const t of d.trash || []) {
     if (t.rec) { t.rec.start = sh(t.rec.start); if (t.rec.end) t.rec.end = sh(t.rec.end); }
     if (t.one) t.one.month = sh(t.one.month);
     if (t.adj) t.adj = keys(t.adj);
-    if (t.acc) { t.acc.balances = keys(t.acc.balances); if (t.acc.deposits) t.acc.deposits = keys(t.acc.deposits);
-      if (t.acc.pay) { t.acc.pay.from = sh(t.acc.pay.from); if (t.acc.pay.end) t.acc.pay.end = sh(t.acc.pay.end); }
-      if (t.acc.pre) t.acc.pre.from = sh(t.acc.pre.from); if (t.acc.goal?.month) t.acc.goal.month = sh(t.acc.goal.month); }
+    if (t.acc) { t.acc.balances = keys(t.acc.balances);
+      if (t.acc.pay) { t.acc.pay.from = sh(t.acc.pay.from); if (t.acc.pay.end) t.acc.pay.end = sh(t.acc.pay.end); } }
   }
-  if (d.settings.startMonth) d.settings.startMonth = sh(d.settings.startMonth);
 }
 // Byter hemvaluta och räknar om alla budgetbelopp (poster, avvikelser, justeringar, startsaldo, papperskorg, sparkontons
 // sparande i hemvalutan) med kurserna. Belopp som blir för stora begränsas till MAX_AMOUNT. Saldon och mål ändras inte.
@@ -507,13 +496,12 @@ function changeHome(d, to) {
   const from = d.settings.home, c = (v) => Math.max(-MAX_AMOUNT, Math.min(MAX_AMOUNT, convert(d, v, from, to)));
   const x = JSON.parse(JSON.stringify(d));
   x.settings.home = to;
-  x.settings.startBalance = c(x.settings.startBalance);
   for (const r of x.recurring) r.amount = c(r.amount);
   for (const o of x.oneOffs) o.amount = c(o.amount);
   for (const m of Object.values(x.adjustments)) for (const k of Object.keys(m)) m[k] = c(m[k]);
-  // Sparkontons sparande från lönen, före lön och insättningar är i hemvalutan (saldon och mål i kontots valuta).
+  // Sparkonton är i hemvalutan (2026-12-23): värden och sparande från lönen räknas om.
   const p = (v) => Math.max(1, c(v));   // måste vara > 0, annars försvinner sparandet i loadData
-  const acc = (a) => { if (a.pay) a.pay.amount = p(a.pay.amount); if (a.pre) a.pre.amount = p(a.pre.amount); for (const k of Object.keys(a.deposits || {})) a.deposits[k] = p(a.deposits[k]); };
+  const acc = (a) => { if (a.pay) a.pay.amount = p(a.pay.amount); for (const k of Object.keys(a.balances || {})) a.balances[k] = Math.max(0, c(a.balances[k])); };
   x.accounts.forEach(acc);
   for (const t of x.trash) { if (t.rec) t.rec.amount = c(t.rec.amount); if (t.one) t.one.amount = c(t.one.amount); if (t.acc) acc(t.acc); if (t.adj) for (const k of Object.keys(t.adj)) t.adj[k] = c(t.adj[k]); }
   return loadData(x);
@@ -571,19 +559,9 @@ function totals(rows) {
   return { income, expense, savings, pre, extra, left: income - expense + pre + extra };
 }
 
-// Sparkontons insättningar en månad i hemvalutan (v4): före lön och utöver lönen. Lämnar aldrig lönekontot.
-function accountIn(d, m) {
-  let pre = 0, extra = 0;
-  for (const a of d.accounts || []) {
-    if (a.pre && a.pre.from <= m) pre += a.pre.amount;
-    if (a.deposits && a.deposits[m]) extra += a.deposits[m];
-  }
-  return { pre, extra };
-}
 function monthTotals(d, m) {
-  const t0 = totals(rowsForMonth(d, m)), ai = accountIn(d, m);
-  const t = { ...t0, costs: t0.expense - t0.pre - t0.extra, savings: t0.savings + ai.pre + ai.extra, pre: t0.pre + ai.pre, extra: t0.extra + ai.extra };   // costs: allt som lämnar lönekontot
-  return t;
+  const t0 = totals(rowsForMonth(d, m));
+  return { ...t0, costs: t0.expense - t0.pre - t0.extra };   // costs: allt som lämnar lönekontot
 }
 
 // Kopiera avvikelser (2026-12-08): månadens engångsposter från `from` till `to` med nya id. Hoppar över "Kvar från förra
@@ -616,14 +594,6 @@ function catAvg(d, m, n = 6) {
 // Över snittet (2026-12-08): mer än 20 % och minst 100 kr över snittet för kategorin.
 const overAvg = (amount, avg) => avg > 0 && amount > avg * 1.2 && amount - avg >= 10000;
 
-// Running balance at the end of month m (null when no start month is set or m is before it).
-function balanceAfter(data, m) {
-  const start = data.settings.startMonth;
-  if (!start || m < start) return null;
-  let bal = data.settings.startBalance;
-  for (let x = start; x <= m; x = addMonths(x, 1)) bal += monthTotals(data, x).left;
-  return bal;
-}
 
 // Savings account balance at month m: the latest entered balance up to and including m.
 // Returns { amount, month } or null; prevBalance gives the one before that.
@@ -637,35 +607,13 @@ function estBalance(d, acc, m) {
   const cur = balanceAt(acc, m);
   if (!cur) return null;
   const feeds = acc.feeds || [];
-  if ((!feeds.length && !acc.pay && !acc.pre && !acc.deposits) || cur.month === m) return { ...cur, estimated: false };
-  // 2026-11-17: konto i annan valuta räknas också upp – sparandet (i hemvalutan) räknas om med kurserna.
-  const homeCur = d.settings.home || 'SEK';
+  if ((!feeds.length && !acc.pay) || cur.month === m) return { ...cur, estimated: false };
   let amount = cur.amount, n = 0;
   for (let x = addMonths(cur.month, 1); x <= m && n < 600; x = addMonths(x, 1), n++) {
-    for (const r of rowsForMonth(d, x)) if (feeds.includes(r.id)) amount += convert(d, r.amount, homeCur, acc.currency);
-    if (acc.pay && acc.pay.from <= x && (!acc.pay.end || acc.pay.end >= x)) amount += convert(d, acc.pay.amount, homeCur, acc.currency);   // från lönen (v5)
-    if (acc.pre && acc.pre.from <= x) amount += convert(d, acc.pre.amount, homeCur, acc.currency);   // före lön (v4)
-    if (acc.deposits && acc.deposits[x]) amount += convert(d, acc.deposits[x], homeCur, acc.currency);   // insättning (v4)
+    for (const r of rowsForMonth(d, x)) if (feeds.includes(r.id)) amount += r.amount;
+    if (acc.pay && acc.pay.from <= x && (!acc.pay.end || acc.pay.end >= x)) amount += acc.pay.amount;   // från lönen (v5)
   }
   return { month: m, amount, estimated: amount !== cur.amount, from: cur.month };
-}
-// Sparmål (2026-11-21): hur långt kontot har kommit i månad m. eta = månaden målet nås i nuvarande takt (kopplade
-// sparposter i m), need = belopp per månad som behövs för att hinna till goal.month (bara med datum, månader kvar > 0).
-function goalStatus(d, acc, m) {
-  if (!acc.goal) return null;
-  const goal = acc.goal.amount, cur = estBalance(d, acc, m)?.amount ?? 0, left = goal - cur;
-  const pct = Math.max(0, Math.min(100, Math.floor((cur / goal) * 100)));
-  if (left <= 0) return { goal, cur, pct: 100, reached: true };
-  const homeCur = d.settings.home || 'SEK', feeds = acc.feeds || [];
-  const rate = rowsForMonth(d, m).filter((r) => feeds.includes(r.id)).reduce((x, r) => x + convert(d, r.amount, homeCur, acc.currency), 0)
-    + (acc.pre && acc.pre.from <= m ? convert(d, acc.pre.amount, homeCur, acc.currency) : 0)
-    + (acc.pay && acc.pay.from <= m && (!acc.pay.end || acc.pay.end >= m) ? convert(d, acc.pay.amount, homeCur, acc.currency) : 0);
-  const eta = rate > 0 ? addMonths(m, Math.ceil(left / rate)) : null;
-  const target = acc.goal.month || null;
-  let n = 0;
-  if (target) for (let x = m; x < target && n < 600; x = addMonths(x, 1)) n++;
-  const need = target && n > 0 ? Math.ceil(left / n / 100) * 100 : null;
-  return { goal, cur, pct, reached: false, eta, target, need, rate };
 }
 function prevBalance(acc, m) {
   const cur = balanceAt(acc, m);

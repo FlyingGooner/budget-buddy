@@ -2,13 +2,13 @@
 
 All data ligger i `localStorage` under `bb.data` (JSON). `loadData()` i `store.js` validerar allt och bygger nya objekt av kända fält; okända fält tas bort. Ändras formatet: ändra `loadData()`, `packData()`/`unpackData()` och den här filen tillsammans, och höj `DATA_VERSION` med en funktion i `MIGRATIONS` om ett fält byter betydelse.
 
-Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon och mål som är i kontots valuta. Månader skrivs `YYYY-MM` och är kalendermånader (2026-12-23; tidigare kunde de vara lönemånader, se `payday` nedan). Id är korta strängar (`isId`).
+Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldon (från v8, 2026-12-23). Månader skrivs `YYYY-MM` och är kalendermånader (2026-12-23; tidigare kunde de vara lönemånader, se `payday` nedan). Id är korta strängar (`isId`).
 
 ## Rot
 
 | Fält | Typ | Betydelse |
 |---|---|---|
-| `version` | heltal | Dataversion, nu `7` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
+| `version` | heltal | Dataversion, nu `8` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
 | `settings` | objekt | Se nedan. |
 | `recurring` | lista | Återkommande poster (max `MAX_RECURRING`). |
 | `oneOffs` | lista | Avvikelser – engångsposter en viss månad (max `MAX_ONEOFFS`). |
@@ -26,7 +26,7 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon
 | `people` | `[{ id, name }]`. En post utan person är gemensam. |
 | `home` | Hemvaluta: SEK, EUR, USD, GBP, NOK eller DKK. |
 | `payday` | Borttaget 2026-12-23. Äldre data med lönedag > 1 flyttas en månad framåt vid inläsning (lönemånad → kalendermånad). |
-| `startBalance`, `startMonth` | Valfritt startsaldo för löpande saldo. |
+| `startBalance`, `startMonth` | Borttaget 2026-12-23 (Startsaldo). Läses inte. |
 | `rates`, `ratesDate`, `ratesOwn` | Egna valutakurser (öre per enhet). Sparas bara om `ratesOwn`; annars gäller appens. |
 | `sort`, `catsV` | Sortering i Alla poster; engångstillägg av kategorier (äldre data). |
 
@@ -45,15 +45,12 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon
 
 ## accounts
 
-`{ id, name, currency, balances: { månad: belopp }, feeds: [postId], hidden, goal?, pay?, pre?, deposits? }`
+`{ id, name, balances: { månad: belopp }, feeds: [postId], pay? }` – alltid i hemvalutan (v8).
 
-- `balances`: ifyllda saldon. Saldot en senare månad beräknas som senaste ifyllda plus det som `feeds` sparar (omräknat från hemvalutan).
+- `balances`: ifyllda saldon. Saldot en senare månad beräknas som senaste ifyllda plus det som `feeds` och `pay` sparar.
 - `feeds`: id på återkommande sparposter eller avvikelser (från version 2) som fyller på kontot.
-- `hidden`: visas inte i Månad men räknas i Totalt sparat.
-- `goal`: `{ amount, month? }` – sparmål i kontots valuta, ev. klart till en månad.
 - `pay` (v5): `{ amount, from, end? }` – sparande från lönen varje månad, i hemvalutan. Blir en rad i kategorin Sparande bland kostnaderna (`kind: 'acc'` i `rowsForMonth`) och räknas upp på kontot. Från v5 är sparandet och sparkontot samma sak: återkommande sparposter (varje månad) flyttas hit, och en post utan konto blir ett eget konto utan saldo.
-- `pre` (v4): `{ amount, from }` – sätts in före lönen varje månad från och med `from`, i hemvalutan. Räknas som sparat, påverkar inte budgeten.
-- `deposits` (v4): `{ månad: belopp }` – insättningar utöver lönen (t.ex. en gåva), i hemvalutan. Räknas som sparat den månaden.
+- `currency`, `hidden`, `goal`, `pre`, `deposits` (borttagna i v8, 2026-12-23): läses inte. Ett konto med annan `currency` än hemvalutan räknas om till hemvalutan vid inläsning (en export före v8 utan `currency` betyder SEK).
 - Namnen är unika (kontrolleras i dialogen, inte i `loadData`).
 
 ## trash
