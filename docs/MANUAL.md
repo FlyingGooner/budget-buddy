@@ -7,13 +7,16 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Allt återkommande läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.
 
 ## Månad
-- Överst står **Kvar från** förra månaden (t.ex. *Kvar från december* i januari): det du fyllde i (raden syns bara när något är ifyllt). Tryck på raden för att ändra beloppet – det går också från en kommande månad.
+- Överst står **Kvar från** förra månaden (t.ex. *Kvar från decembers lön* i januari; med lönedag den 1:a *Kvar från december*): det du fyllde i (raden syns bara när något är ifyllt). Tryck på raden för att ändra beloppet – det går också från en kommande månad.
 - **✎ Fyll i vad som blev kvar** (under stapeln): skriv in vad som fanns kvar på kontot dagen före lönen. Beloppet blir inkomsten **Kvar från förra månaden** i nästa månad. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.
 - **Efter räkningar** under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Månaden går från lönedagen till dagen före nästa lön och heter efter lönen: med lönedag 25 är **December** 25 dec – 24 jan (under månadens namn står när lönen kommer och sista dagen, t.ex. *Lön 23 dec · till 24 jan*). Lönedagen väljer du under **Inställningar → Hushåll → Lönedag**; är den en helg eller röd dag börjar månaden bankdagen före. Väljer du den 1:a blir det vanliga kalendermånader. Stapeln under visar vart inkomsten går. Beloppen finns i korten nedanför.
 - **Inkomster** och **Kostnader** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står **Sparat i månaden** med andel av inkomsten.
 - Tryck på en post för att ändra beloppet den här månaden – skriv 0 om den inte blir av, eller det vanliga beloppet igen. Under **Mer** finns **Ändra posten (alla månader)** (namn, belopp, kategori, period) och **Ta bort** (posten hamnar i papperskorgen).
 - Vill du avsluta en post, fyll i **Till månad**. Poster som har slutat eller inte börjat syns i de månader de gäller.
 - Byt månad med **◀ ▶** eller svep. Tryck på **Månad** i menyn för att komma tillbaka till aktuell månad.
+
+- **Visa alla kostnader** (överst under Kostnader) öppnar alla kategorier, så att du ser varje kostnad på en gång. **Fäll ihop kategorierna** stänger dem igen.
+- **Ta bort eller flytta flera på en gång:** tryck **Markera flera** under ＋ Lägg till (eller tryck länge på en rad). Tryck på raderna du vill ta bort – de får en bock – och sedan **Ta bort**. Återkommande poster tas bort i alla månader. Allt hamnar i papperskorgen och **Ångra** finns. **Flytta till …** ger de markerade en annan kategori (markera bara kostnader eller bara inkomster). **Avbryt** eller Bakåt lämnar markeringen.
 
 ## Sparande
 - Sparande är en vanlig kostnad i kategorin **Sparande**: **＋ Lägg till → Kostnad → Återkommande**, t.ex. *Buffert 2 000 kr*. Det minskar Efter räkningar och räknas i **Sparat i månaden**.

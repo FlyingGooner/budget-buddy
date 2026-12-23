@@ -225,3 +225,8 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 - `settings.payday` 1–28, förval 25, under Inställningar → Hushåll → Lönedag. 1 = kalendermånader.
 - Nyckeln `YYYY-MM` heter som månaden och börjar lönedagen i den (`payStart`): helg eller svensk bankfri dag (nyår, trettondagen, långfredag, annandag påsk, 1 maj, Kristi himmelfärd, nationaldagen, midsommarafton, jul- och nyårsafton, juldagen, annandag jul) → bankdagen före. Under månadens namn: "Lön 23 dec · till 24 jan" (utbetalningsdagen, sista dagen).
 - Aktuell period = `payMonth()` (den vars lönedag senast varit). Posterna flyttas inte: det som låg i december ligger kvar där.
+
+### Önskemål 2026-12-23 (efter Lönedag)
+- Med lönedag: "Kvar från novembers lön" och "Vad blev kvar av decembers lön?" (`salaryOf`, mars → "mars lön").
+- Markera flera (knapp under ＋ Lägg till, eller långt tryck på en rad): Ta bort (papperskorgen, Ångra) och Flytta till … (ny kategori; bara kostnader eller bara inkomster). Markeringsläget är ett lager i Bakåt (`sel`).
+- Visa alla kostnader / Fäll ihop kategorierna överst under Kostnader (när det finns mer än en kategori).

@@ -7,13 +7,16 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - Everything recurring is entered once and then applies every month. The app works out what is left.
 
 ## Month
-- At the top is **Left over from** last month (e.g. *Left over from December* in January): what you entered (the row only shows when something is entered). Tap the row to change the amount – this also works from a coming month.
+- At the top is **Left over from** last month (e.g. *Left over from December's salary* in January; with payday on the 1st *Left over from December*): what you entered (the row only shows when something is entered). Tap the row to change the amount – this also works from a coming month.
 - **✎ Enter what was left** (below the bar): enter what was left in the account the day before payday. The amount becomes the income **Left over from last month** in the next month. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.
 - **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). The month runs from payday to the day before the next salary and is named after the salary: with payday 25, **December** is 25 Dec – 24 Jan (under the month name you see when the salary arrives and the last day, e.g. *Pay 23 Dec · until 24 Jan*). Choose payday under **Settings → Household → Payday**; if it is a weekend or bank holiday, the month starts the banking day before. Choosing the 1st gives ordinary calendar months. The bar below shows where the income goes. The amounts are in the cards below.
 - **Income** and **Expenses** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them is **Saved this month** with its share of income.
 - Tap an item to change the amount for this month – enter 0 if it does not happen, or the usual amount again. Under **More** you find **Edit item (all months)** (name, amount, category, period) and **Delete** (the item goes to the trash).
 - To end an item, fill in **To month**. Items that have ended or not started show in the months they apply to.
 - Change month with **◀ ▶** or swipe. Tap **Month** in the menu to return to the current month.
+
+- **Show all costs** (at the top under Costs) opens all categories so that you see every cost at once. **Collapse the categories** closes them again.
+- **Remove or move several at once:** tap **Select several** below ＋ Add (or long-press a row). Tap the rows you want to remove – they get a tick – and then **Remove**. Recurring items are removed in all months. Everything goes to the trash and **Undo** is available. **Move to …** gives the selected items another category (select only costs or only income). **Cancel** or Back leaves the selection.
 
 ## Savings
 - Saving is an ordinary cost in the category **Savings**: **＋ Add → Cost → Recurring**, e.g. *Buffer 2 000 kr*. It reduces After bills and counts in **Saved this month**.

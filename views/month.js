@@ -6,10 +6,33 @@ function rowLabel(r) {
   return bits.join(', ');
 }
 
+// Markeringsläget (2026-12-23): sel = Set med "rec:id" / "one:id", null = av. Tryck länge på en rad eller Markera flera.
+let sel = null, pressTimer = null, pressed = false;
+const selKey = (r) => `${r.kind === 'rec' ? 'rec' : 'one'}:${r.id}`;
+function startSel(r) {
+  if (!sel) { sel = new Set(); layerOpened('sel', endSel); }
+  if (r) sel.add(selKey(r));
+  renderMonth();
+}
+function endSel() { if (!sel) return; sel = null; layerClosed('sel'); renderMonth(); }
 function monthRow(r) {
-  const li = el('li', { class: 'row' });
-  li.append(el('button', { type: 'button', class: 'row-main', 'aria-label': `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
-    on: { click: () => openRowDialog(r) } },
+  const li = el('li', { class: 'row' }), on = sel && sel.has(selKey(r));
+  li.append(el('button', { type: 'button', class: 'row-main' + (on ? ' picked' : ''),
+    'aria-label': sel ? `${r.name}, ${kr(r.amount)}` : `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
+    ...(sel ? { 'aria-pressed': on ? 'true' : 'false' } : {}),
+    on: {
+      click: () => {
+        if (pressed) { pressed = false; return; }   // långt tryck har redan markerat raden
+        if (!sel) { openRowDialog(r); return; }
+        const k = selKey(r);
+        if (sel.has(k)) sel.delete(k); else sel.add(k);
+        renderMonth();
+      },
+      pointerdown: () => { clearTimeout(pressTimer); pressed = false; if (!sel) pressTimer = setTimeout(() => { pressed = true; startSel(r); }, CONFIG.longPressMs); },
+      pointerup: () => clearTimeout(pressTimer), pointerleave: () => clearTimeout(pressTimer), pointercancel: () => clearTimeout(pressTimer),
+      contextmenu: (e) => { if (pressed || sel) e.preventDefault(); },
+    } },
+    sel ? el('span', { class: 'sel-box', 'aria-hidden': 'true', text: on ? '✓' : '' }) : null,
     el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: subLine(r) })),
     el('span', { class: 'amount', text: kr(r.amount) })));
   return li;
@@ -17,6 +40,10 @@ function monthRow(r) {
 
 function renderMonth() {
   $('month-title').replaceChildren(...monthTitle(month));
+  // Markeringsläget: raden under korten visar antal och Ta bort i stället för Lägg till.
+  $('add-pair').hidden = !!sel; $('sel-bar').hidden = !sel;
+  if (sel) { $('sel-count').textContent = sel.size === 1 ? '1 markerad' : `${sel.size} markerade`; $('sel-delete').disabled = !sel.size; fillMove(); }
+  $('tab-month').classList.toggle('selecting', !!sel);
   // 2026-11-18: störst belopp först, lika belopp i bokstavsordning – samma ordning i alla kort och i Alla poster.
   const rows = rowsForMonth(data, month).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'sv'));
   const t = monthTotals(data, month);
@@ -59,7 +86,8 @@ function renderMonth() {
   const leftWord = 'Efter räkningar';
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
   // 2026-12-23: överst det som blev kvar förra månaden, t.ex. "Kvar från december: +5 000 kr" i januari – bara när det är ifyllt.
-  const prevName = monthName(addMonths(month, -1)), inLeft = leftEntry(month), outLeft = leftEntry(addMonths(month, 1));
+  // 2026-12-23: med lönedag "Kvar från novembers lön" (önskemål); kalendermånader "Kvar från november".
+  const prevName = payDay() > 1 ? salaryOf(addMonths(month, -1)) : monthName(addMonths(month, -1)), inLeft = leftEntry(month), outLeft = leftEntry(addMonths(month, 1));
   const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
   // Tryck på raden för att ändra det som blev kvar förra månaden (2026-12-23) – går också från en kommande månad.
   fill($('summary'), fold('kvar', [inLeft ? el('button', { type: 'button', class: 'prev-left', 'aria-label': `Kvar från ${prevName}: ${kr(signedLeft(inLeft), true)}. Ändra`,
@@ -106,6 +134,8 @@ function renderMonth() {
 // kostnad i Övrigt) i nästa månad. Bara en sådan per månad.
 const LEFT_NAME = 'Kvar från förra månaden';
 const monthName = (m) => new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(m));
+// "novembers lön", "mars lön" (genitiv: inget extra s efter s).
+const salaryOf = (m) => { const n = monthName(m); return `${n.endsWith('s') ? n : n + 's'} lön`; };
 const leftEntry = (m) => data.oneOffs.find((o) => o.month === m && o.name === LEFT_NAME) || null;
 const signedLeft = (o) => (o.type === 'income' ? o.amount : -o.amount);
 // 2026-12-23: m = månaden det blev kvar i – den som visas, eller förra månaden när man trycker på "Kvar från …".
@@ -113,7 +143,7 @@ let leftMonth = null;
 function openLeftDialog(m = month) {
   leftMonth = m;
   const next = addMonths(m, 1), cur = leftEntry(next), t = monthTotals(data, m);
-  $('ld-title').textContent = `Vad blev kvar i ${monthName(m)}?`;
+  $('ld-title').textContent = payDay() > 1 ? `Vad blev kvar av ${salaryOf(m)}?` : `Vad blev kvar i ${monthName(m)}?`;
   $('ld-label').textContent = `Kvar på kontot (${unit()})`;
   $('ld-sub').textContent = `Blir inkomsten Kvar från förra månaden i ${monthLabel(next).toLowerCase()}. Planerat: ${kr(t.left, true)}.`;
   $('ld-amount').value = cur ? (cur.type === 'expense' && cur.amount ? '-' : '') + krInput(cur.amount) : '';
@@ -166,7 +196,11 @@ function expenseGroups(expense) {
   const total = expense.reduce((a, r) => a + r.amount, 0) || 1;
   const groups = new Map();
   for (const r of expense) { if (!groups.has(r.category)) groups.set(r.category, []); groups.get(r.category).push(r); }
-  return el('div', { class: 'cat-groups' }, [...groups].map(([id, rs]) => [id, rs, rs.reduce((a, r) => a + r.amount, 0)])
+  // 2026-12-23 (önskemål): Visa alla kostnader öppnar alla kategorier på en gång; Fäll ihop stänger dem.
+  const allOpen = [...groups.keys()].every((id) => openCats.has(id));
+  const toggleAll = groups.size > 1 ? el('button', { type: 'button', class: 'link show-all', text: allOpen ? 'Fäll ihop kategorierna' : 'Visa alla kostnader',
+    on: { click: () => { for (const id of groups.keys()) { if (allOpen) openCats.delete(id); else openCats.add(id); } renderMonth(); } } }) : null;
+  return el('div', { class: 'cat-groups' }, toggleAll, [...groups].map(([id, rs]) => [id, rs, rs.reduce((a, r) => a + r.amount, 0)])
     .sort((a, b) => b[2] - a[2]).map(([id, rs, sum]) => {
       const bar = el('span', { class: 'cg-bar' }); bar.style.width = Math.max(2, Math.round((sum / total) * 100)) + '%';
       const d = el('details', { class: 'cat-group', open: openCats.has(id) },
@@ -208,7 +242,41 @@ function sharedSplit(lines) {
 
 
 function changeMonth(n) { setMonth(addMonths(month, n)); }
-function setMonth(m) { month = m; renderMonth(); }
+function setMonth(m) { if (sel) endSel(); month = m; renderMonth(); }
+$('sel-start').addEventListener('click', () => startSel(null));
+$('sel-cancel').addEventListener('click', endSel);
+$('sel-delete').addEventListener('click', () => {
+  if (!sel || !sel.size) return;
+  const ids = { rec: [], one: [] };
+  for (const k of sel) { const [kind, id] = k.split(':'); ids[kind].push(id); }
+  const n = sel.size;
+  endSel();
+  withUndo(n === 1 ? '1 post ligger i papperskorgen' : `${n} poster ligger i papperskorgen`, () => {
+    if (ids.rec.length) trashItems(data, 'rec', ids.rec, isoToday());
+    if (ids.one.length) trashItems(data, 'one', ids.one, isoToday());
+  });
+});
+// Flytta till kategori (2026-12-23, önskemål): markerade poster av samma slag (bara kostnader eller bara inkomster) får ny kategori.
+const selItems = () => [...(sel || [])].map((k) => { const [kind, id] = k.split(':'); return (kind === 'rec' ? data.recurring : data.oneOffs).find((x) => x.id === id); }).filter(Boolean);
+function fillMove() {
+  const items = selItems(), types = new Set(items.map((x) => x.type)), type = types.size === 1 ? [...types][0] : null;
+  const box = $('sel-move');
+  box.replaceChildren(el('option', { value: '', text: !items.length ? 'Flytta till …' : type ? 'Flytta till …' : 'Flytta: markera bara kostnader eller bara inkomster' }),
+    ...(type ? data.settings.categories.filter((c) => c.type === type).map((c) => el('option', { value: c.id, text: c.name })) : []));
+  box.value = ''; box.disabled = !type;
+}
+$('sel-move').addEventListener('change', () => {
+  const cat = $('sel-move').value, c = data.settings.categories.find((x) => x.id === cat);
+  const ids = selItems().filter((x) => c && x.type === c.type).map((x) => x.id);
+  if (!c || !ids.length) return;
+  endSel();
+  withUndo(ids.length === 1 ? `1 post flyttad till ${c.name}` : `${ids.length} poster flyttade till ${c.name}`, () => {
+    for (const x of [...data.recurring, ...data.oneOffs]) if (ids.includes(x.id) && x.type === c.type) x.category = cat;
+    data = loadData(data);
+  });
+});
+// Byte av flik i menyn släpper lagren (Nav.reset) – då avslutas markeringsläget också.
+$('nav').addEventListener('click', () => { if (sel) { sel = null; renderMonth(); } });
 $('prev-month').addEventListener('click', () => changeMonth(-1));
 $('next-month').addEventListener('click', () => changeMonth(1));
 $('month-title').addEventListener('click', () => setMonth(activeMonth()));

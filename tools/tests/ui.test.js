@@ -231,7 +231,60 @@ T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra
   T.eq(activeMonth(), '2026-10', '9 nov hör till oktober med lönedag 25');
   setMonth('2026-12'); await T.wait();
   T.ok(/Lön 23 dec · till 24 jan/.test($id('month-title').textContent), $id('month-title').textContent);
+  T.eq(salaryOf('2026-11'), 'novembers lön'); T.eq(salaryOf('2027-03'), 'mars lön');
   $id('s-payday').value = '1'; $id('s-payday').dispatchEvent(new Event('change'));
   await T.until(() => stored().settings.payday === 1, 'tillbaka');
   setMonth(m0);
+});
+T.test('Markera flera (2026-12-23): markera två poster och ta bort dem på en gång, Ångra tar tillbaka', async () => {
+  data.recurring.push({ id: 'ms1', name: 'Gym', type: 'expense', amount: 30000, category: 'other', start: '2026-01' },
+    { id: 'ms2', name: 'Lön M', type: 'income', amount: 100000, category: 'salary', start: '2026-01' });
+  save(); setMonth(activeMonth()); await T.wait();
+  const n0 = stored().recurring.length + stored().oneOffs.length;
+  $id('sel-start').click(); await T.wait();
+  T.ok(!$id('sel-bar').hidden && $id('add-pair').hidden, 'markeringsläget visas');
+  T.ok($id('sel-delete').disabled, 'Ta bort avstängd utan markering');
+  document.querySelectorAll('#expense-card details').forEach((d) => { d.open = true; });
+  const rows = [...document.querySelectorAll('#tab-month .row-main')].slice(0, 2);
+  rows[0].click(); await T.wait();
+  document.querySelectorAll('#tab-month .row-main')[1].click(); await T.wait();
+  T.eq($id('sel-count').textContent, '2 markerade');
+  T.eq(document.querySelectorAll('#tab-month .row-main.picked').length, 2);
+  T.ok(!$id('row-dialog').open, 'ingen ruta öppnas i markeringsläget');
+  $id('sel-delete').click();
+  await T.until(() => stored().recurring.length + stored().oneOffs.length === n0 - 2, 'två poster borttagna');
+  T.ok($id('sel-bar').hidden && !$id('add-pair').hidden, 'tillbaka till vanligt läge');
+  await T.until(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Ångra' && b.offsetParent), 'Ångra visas');
+  [...document.querySelectorAll('button')].find((b) => b.textContent === 'Ångra' && b.offsetParent).click();
+  await T.until(() => stored().recurring.length + stored().oneOffs.length === n0, 'Ångra tog tillbaka');
+  $id('sel-start').click(); await T.wait(); $id('sel-cancel').click(); await T.wait();
+  T.ok($id('sel-bar').hidden, 'Avbryt lämnar markeringsläget');
+});
+T.test('Visa alla kostnader (2026-12-23): öppnar alla kategorier, Fäll ihop stänger', async () => {
+  data.recurring.push({ id: 'va1', name: 'El', type: 'expense', amount: 50000, category: 'home', start: '2026-01' },
+    { id: 'va2', name: 'Buss', type: 'expense', amount: 40000, category: 'transport', start: '2026-01' });
+  save(); setMonth(activeMonth()); await T.wait();
+  const b = () => document.querySelector('#income-card .show-all');
+  T.ok(b(), 'knappen finns'); T.eq(b().textContent, 'Visa alla kostnader');
+  b().click(); await T.wait();
+  T.ok([...document.querySelectorAll('#income-card details.cat-group')].every((d) => d.open), 'alla öppna');
+  T.eq(b().textContent, 'Fäll ihop kategorierna');
+  b().click(); await T.wait();
+  T.ok([...document.querySelectorAll('#income-card details.cat-group')].every((d) => !d.open), 'alla stängda');
+  data.recurring = data.recurring.filter((r) => !r.id.startsWith('va')); save();
+});
+T.test('Markera flera: Flytta till kategori (2026-12-23), Ångra tar tillbaka', async () => {
+  data.recurring.push({ id: 'mv1', name: 'Spotify', type: 'expense', amount: 12000, category: 'other', start: '2026-01' },
+    { id: 'mv2', name: 'Netflix', type: 'expense', amount: 15000, category: 'other', start: '2026-01' });
+  save(); setMonth(activeMonth()); await T.wait();
+  $id('sel-start').click(); await T.wait();
+  T.ok($id('sel-move').disabled, 'Flytta avstängd utan markering');
+  sel.add('rec:mv1'); sel.add('rec:mv2'); renderMonth();
+  T.ok(!$id('sel-move').disabled, 'Flytta går att välja');
+  $id('sel-move').value = 'home'; $id('sel-move').dispatchEvent(new Event('change'));
+  await T.until(() => stored().recurring.filter((r) => r.id.startsWith('mv')).every((r) => r.category === 'home'), 'flyttade');
+  T.ok($id('sel-bar').hidden, 'markeringen avslutad');
+  [...document.querySelectorAll('button')].find((b) => b.textContent === 'Ångra' && b.offsetParent).click();
+  await T.until(() => stored().recurring.filter((r) => r.id.startsWith('mv')).every((r) => r.category === 'other'), 'Ångra');
+  data.recurring = data.recurring.filter((r) => !r.id.startsWith('mv')); save();
 });
