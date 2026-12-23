@@ -2,7 +2,7 @@
   "bb.lang": "sv",
   "bb.tab": "month",
   "bb.data": {
-    "version": 9, "settings": {}, "oneOffs": [], "adjustments": {},
+    "version": 10, "settings": { "payday": 1 }, "oneOffs": [], "adjustments": {},
     "recurring": [
       { "id": "r1", "name": "Lön", "type": "income", "amount": 3500000, "category": "salary", "start": "2026-01" },
       { "id": "r2", "name": "Hyra", "type": "expense", "amount": 900000, "category": "home", "start": "2026-01" },

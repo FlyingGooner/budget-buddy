@@ -195,7 +195,7 @@ T.test('v7: lönedag och stängda månader borttagna', () => {
     adjustments: { '2026-11': { i1: 3100000 } }, closed: { '2026-10': 300000, '2026-11': -50000 }, carry: ['2026-10', '2026-11'],
     trash: [{ d: '2026-12-20', one: { id: 'o2', month: '2026-11', name: 'Gym', type: 'expense', amount: 30, category: 'other' } }] };
   const d = loadData(raw);
-  T.eq(['payday' in d.settings, 'closed' in d, 'carry' in d], [false, false, false]);
+  T.eq([d.settings.payday, 'closed' in d, 'carry' in d], [25, false, false]);   // v10: lönedagen behålls
   // lönemånaden 2026-11 (25 nov – 24 dec, hette December) blir kalendermånaden december
   T.eq([d.recurring[0].start, Object.keys(d.adjustments), d.trash[0].one.month], ['2026-11', ['2026-12'], '2026-12']);
   const carry = d.oneOffs.filter((o) => o.name === 'Kvar från förra månaden').map((o) => [o.month, o.type, o.amount, o.category]);
@@ -276,4 +276,29 @@ T.test('v9: tillverkad gammal backup migreras snabbt, id håller sig inom 40 tec
       { d: '2026-12-20', rec: { id: 'tm', name: 'Gym', type: 'expense', amount: 9, category: 'other', every: 1, start: '2026-01' } }] });
   T.eq(d.oneOffs.filter((o) => o.name === 'Q').length, 5, 'id-krock får nytt giltigt id');
   T.eq(d.trash.map((t) => t.rec.id), ['tm']);
+});
+
+T.test('v10 lönedag: förval 25, gammal lönedag behålls, äldre data utan lönedag = kalendermånad (2026-12-23)', () => {
+  T.eq(loadData({}).settings.payday, 25, 'ny data');
+  T.eq(loadData({ version: 9, settings: {} }).settings.payday, 25, 'v9 utan lönedag');
+  T.eq(loadData({ version: 9, settings: { payday: 27 } }).settings.payday, 27);
+  T.eq(loadData({ version: 3, settings: {} }).settings.payday, 1, 'före lönedagen fanns');
+  T.eq(loadData({ version: 10, settings: { payday: 31 } }).settings.payday, 25, 'ogiltig → förval');
+  const d = loadData({ version: 9, settings: {}, recurring: [{ id: 'a', name: 'Hyra', type: 'expense', amount: 100, category: 'home', start: '2026-12' }] });
+  T.eq(d.recurring[0].start, '2026-12', 'posterna flyttas inte');
+  T.eq(unpackData(packData(loadData({ settings: { payday: 20 } }))).settings.payday, 20, 'följer med i backupen');
+});
+T.test('payMonth: perioden från lönedagen, helg och röd dag → bankdagen före', () => {
+  const d = { settings: { payday: 25 } }, at = (s) => { const [y, m, dd] = s.split('-').map(Number); return payMonth(d, new Date(y, m - 1, dd)); };
+  T.eq(at('2027-01-10'), '2026-12', '10 jan hör till December');
+  T.eq(at('2026-12-22'), '2026-11', 'före lönen i december');
+  T.eq(at('2026-12-23'), '2026-12', '25 dec röd dag, 24 julafton → lönen 23 dec');
+  T.eq(at('2027-01-22'), '2026-12');
+  T.eq(at('2027-01-25'), '2027-01', '25 jan 2027 är en måndag');
+  T.eq(at('2026-10-23'), '2026-10', '25 okt 2026 söndag → fredag 23');
+  T.eq(payMonth({ settings: { payday: 1 } }, new Date(2027, 0, 10)), '2027-01', 'lönedag 1 = kalendermånad');
+  T.eq(payStart('2027-03', 25).getDate(), 25, '25 mars 2027 torsdag');
+  T.eq(payStart('2027-12', 25).getDate(), 23, 'jul 2027: 24–26 dec stängt, 25 lör → 23');
+  T.ok(!isBankDay(new Date(2027, 2, 26)) && !isBankDay(new Date(2027, 2, 29)), 'långfredag och annandag påsk 2027');
+  T.ok(!isBankDay(new Date(2027, 5, 25)), 'midsommarafton 2027');
 });

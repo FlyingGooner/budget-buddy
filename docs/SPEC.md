@@ -219,3 +219,9 @@ Bockade punkter täcks av automatiska tester (`tools/test.ps1`). Obockade kräve
 - Sparmål (t.ex. "semester 15 000 kr till juni") som visas i översikten.
 - Diagram per kategori (vart pengarna går).
 - Mall för återkommande avvikelser / kopiera från förra månaden.
+
+### Lönedag tillbaka 2026-12-23 (v10)
+Användaren vill utgå från löneperioden, som i sin Excel: December = decemberlönen och det den betalar, 25 dec – 24 jan.
+- `settings.payday` 1–28, förval 25, under Inställningar → Hushåll → Lönedag. 1 = kalendermånader.
+- Nyckeln `YYYY-MM` heter som månaden och börjar lönedagen i den (`payStart`): helg eller svensk bankfri dag (nyår, trettondagen, långfredag, annandag påsk, 1 maj, Kristi himmelfärd, nationaldagen, midsommarafton, jul- och nyårsafton, juldagen, annandag jul) → bankdagen före. Datumen står under månadens namn.
+- Aktuell period = `payMonth()` (den vars lönedag senast varit). Posterna flyttas inte: det som låg i december ligger kvar där.

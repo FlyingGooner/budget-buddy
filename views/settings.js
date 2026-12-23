@@ -43,6 +43,9 @@ function renderSettings() {
   const n = (t) => data.settings.categories.filter((c) => c.type === t).length;
   $('sum-income').textContent = `${n('income')} st`;
   $('sum-expense').textContent = `${n('expense')} st`;
+  $('sum-payday').textContent = data.settings.payday === 1 ? 'Kalendermånad' : `Den ${ordinal(data.settings.payday)}`;
+  $('s-payday').replaceChildren(...Array.from({ length: 28 }, (_, i) => el('option', { value: i + 1, text: i === 0 ? '1:a (kalendermånad)' : ordinal(i + 1) })));
+  $('s-payday').value = String(data.settings.payday);
   $('sum-people').textContent = data.settings.people.length ? data.settings.people.map((p) => p.name).join(', ') : 'Inga';
   $('set-foot').textContent = `Budget buddy v${self.APP_VERSION} · inga externa anrop · data bara på enheten`;
   // Grupprader visar läget, som i Fitness buddy.
@@ -114,3 +117,12 @@ $('person-form').addEventListener('submit', (e) => {
   snackbar(`${n} lades till`, null, null, 3000);
 });
 
+
+// Lönedag (v10, 2026-12-23): bara visningen ändras – posterna ligger kvar i sina månader. Ångra finns.
+$('s-payday').addEventListener('change', () => {
+  const p = Number($('s-payday').value);
+  if (!Number.isInteger(p) || p < 1 || p > 28 || p === data.settings.payday) return;
+  withUndo(p === 1 ? 'Lönedag: kalendermånader' : `Lönedag: den ${ordinal(p)}`, () => { data.settings.payday = p; });
+  month = activeMonth();
+  render();
+});

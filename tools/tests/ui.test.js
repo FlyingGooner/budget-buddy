@@ -221,3 +221,17 @@ T.test('Kvar från förra månaden: raden öppnar rutan för förra månaden, ä
   await T.until(() => stored().oneOffs.some((o) => o.month === next && o.name === 'Kvar från förra månaden' && o.amount === 500000), 'beloppet sparades inte för rätt månad');
   data.oneOffs = data.oneOffs.filter((o) => o.name !== 'Kvar från förra månaden'); save(); setMonth(m0);
 });
+T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra', async () => {
+  const m0 = month;
+  data.settings.payday = 1; save(); render(); await T.wait();
+  T.eq($id('s-payday').value, '1');
+  T.eq(document.querySelectorAll('#month-title .m-span').length, 0, 'kalendermånad: inga datum');
+  $id('s-payday').value = '25'; $id('s-payday').dispatchEvent(new Event('change'));
+  await T.until(() => stored().settings.payday === 25, 'lönedagen sparades inte');
+  T.eq(activeMonth(), '2026-10', '9 nov hör till oktober med lönedag 25');
+  setMonth('2026-12'); await T.wait();
+  T.ok(/23 dec – 24 jan/.test($id('month-title').textContent), $id('month-title').textContent);
+  $id('s-payday').value = '1'; $id('s-payday').dispatchEvent(new Event('change'));
+  await T.until(() => stored().settings.payday === 1, 'tillbaka');
+  setMonth(m0);
+});

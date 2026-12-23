@@ -69,7 +69,7 @@ const CATS_V = 3; // settings.catsV: one-time additions to older saved category 
 
 // Dataversion (2026-11-21): loadData() kör MIGRATIONS i ordning från den sparade versionen och sparar alltid den senaste.
 // Lägg en ny funktion här när fält byter betydelse; nya valfria fält behöver ingen (loadData fyller i standardvärden).
-const DATA_VERSION = 9;
+const DATA_VERSION = 10;
 const MIGRATIONS = {
   // 1 → 2: sparkonton kan fyllas på av engångssparande (feeds kan peka på avvikelser), papperskorgen minns kontokopplingar.
   // Inga gamla fält ändrar betydelse, så inget behöver skrivas om.
@@ -168,6 +168,9 @@ const MIGRATIONS = {
     const trash = Array.isArray(d.trash) ? d.trash.filter((t) => !(isObj(t) && isObj(t.rec) && (t.rec.every ?? 1) !== 1 && t.rec.type === 'expense')) : d.trash;
     return { ...d, recurring: keep, oneOffs: ones, accounts: [], trash };
   },
+  // 9 → 10 (2026-12-23): Lönedag tillbaka (settings.payday, förval 25). En period heter efter lönemånaden: December =
+  // 25 dec – 24 jan. Nycklarna flyttas inte – det som låg i december ligger kvar där. Sätts i loadData.
+  10: (d) => d,
 };
 function migrate(d) {
   let v = Number.isInteger(d.version) && d.version >= 1 ? d.version : DATA_VERSION;   // utan version (t.ex. papperskorgens poster) = redan aktuell
@@ -180,7 +183,7 @@ function emptyData() {
   return {
     version: DATA_VERSION,
     settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [], catsV: CATS_V,
-      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, sort: 'a-', home: 'SEK' },
+      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, payday: 25, sort: 'a-', home: 'SEK' },
     recurring: [],
     oneOffs: [],
     adjustments: {},
@@ -200,10 +203,13 @@ const srcOf = (r, category) => {
 function loadData(d) {
   const out = emptyData();
   if (!isObj(d)) return out;
+  const v0 = Number.isInteger(d.version) ? d.version : DATA_VERSION;   // utan version = aktuell (som migrate)
+  // Data från före v9 med lönedag (nyckeln 2026-11 hette December) flyttas en månad framåt, som när Lönedag togs bort
+  // (v7–v9); lönedagen behålls nu. Data sparad i v9/v10 flyttas aldrig.
+  const oldPayday = v0 < 9 && isObj(d.settings) && Number.isInteger(d.settings.payday) && d.settings.payday > 1 && d.settings.payday <= 28;
   d = migrate(d);
-  // 2026-12-23: Lönedag borttagen – varje månad är en kalendermånad. Data sparad med lönedag (månaden hette efter lönen
-  // den 25 nov = "December" men låg under nyckeln 2026-11) flyttas en månad framåt, så att December fortfarande är december.
-  const oldPayday = isObj(d.settings) && Number.isInteger(d.settings.payday) && d.settings.payday > 1 && d.settings.payday <= 28;
+  // Lönedag (v10, 2026-12-23): 1–28, förval 25. Data från före v7 utan lönedag hade kalendermånader (= 1). En gammal
+  // lönedag behålls: nyckeln 2026-11 var då 25 nov – 24 dec, och det är den fortfarande (heter nu November efter lönen).
   // 2026-12-23: Stäng månad borttagen. Kvar som följde med till nästa månad blir en vanlig avvikelse där, så att gamla
   // månader visar samma belopp som förut.
   const carried = isObj(d.closed) && Array.isArray(d.carry) ? d.carry.filter((m) => isMonth(m) && Number.isInteger(d.closed[m]) && d.closed[m] && Math.abs(d.closed[m]) <= MAX_AMOUNT) : [];
@@ -249,6 +255,8 @@ function loadData(d) {
   const cat = (v, type) => (catType.get(v) === type ? v : FALLBACK_CAT[type]);
   // 2026-12-23: startsaldo (startBalance, startMonth) borttaget.
   if (isSort(s.sort)) out.settings.sort = s.sort;
+  if (Number.isInteger(s.payday) && s.payday >= 1 && s.payday <= 28) out.settings.payday = s.payday;
+  else if (v0 < 7) out.settings.payday = 1;
   if (CURRENCIES.includes(s.home)) out.settings.home = s.home; // v0.13 (2026-11-15): hemvaluta, alla belopp utom sparkonton är i den
   // 2026-12-23: egna valutakurser borttagna – appens inbyggda kurser (DEFAULT_RATES) gäller alltid.
   // People (optional): who an item belongs to. null = gemensamt.
@@ -321,7 +329,7 @@ function loadData(d) {
     }
   }
   // v0.6.0: "paid" (bocka av betalt) removed – old d.paid is dropped here and disappears on the next save.
-  if (oldPayday) shiftMonths(out, 1);   // 2026-12-23: lönemånader → kalendermånader (papperskorgen flyttas med här)
+  if (oldPayday) shiftMonths(out, 1);   // lönemånader → samma namn som förut (papperskorgen flyttas med här)
   return out;
 }
 
@@ -391,6 +399,7 @@ function packData(d) {
   if (JSON.stringify(s.categories) !== JSON.stringify(DEFAULT_CATEGORIES)) { set.categories = s.categories.map((c) => ({ id: c.id, name: c.name, type: t(c.type) })); set.catsV = s.catsV; }
   if (s.people.length) set.people = s.people.map((p) => ({ id: p.id, name: p.name }));
   if (s.home !== 'SEK') set.home = s.home;
+  if (s.payday !== 25) set.payday = s.payday;
   out.version = DATA_VERSION;   // v5: så att en gammal backup kan uppgraderas vid import
   if (Object.keys(set).length) out.settings = set;
   const item = (r) => {
@@ -491,7 +500,41 @@ function addMonths(m, n) {
 function currentMonth() {
   const d = new Date();
   const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  return m;   // 2026-12-23: alltid kalendermånad (Lönedag borttagen)
+  return m;   // kalendermånaden; perioden med lönedag ger payMonth()
+}
+
+// ---------- Lönedag (v10, 2026-12-23) ----------
+// Bankdag i Sverige: inte lördag, söndag eller röd dag då banker har stängt (nyårsdagen, trettondagen, långfredagen,
+// annandag påsk, 1 maj, Kristi himmelfärd, nationaldagen, midsommarafton, julafton, juldagen, annandag jul, nyårsafton).
+function easterSunday(y) {   // gregoriansk (Meeus/Jones/Butcher)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, mo - 1, da);
+}
+function isBankDay(x) {
+  const wd = x.getDay(), mo = x.getMonth() + 1, da = x.getDate(), y = x.getFullYear();
+  if (wd === 0 || wd === 6) return false;
+  if ([[1, 1], [1, 6], [5, 1], [6, 6], [12, 24], [12, 25], [12, 26], [12, 31]].some(([a, b]) => a === mo && b === da)) return false;
+  if (mo === 6 && wd === 5 && da >= 19 && da <= 25) return false;   // midsommarafton
+  const e = easterSunday(y), off = Math.round((new Date(y, mo - 1, da) - e) / 864e5);
+  return off !== -2 && off !== 1 && off !== 39;   // långfredagen, annandag påsk, Kristi himmelfärd
+}
+// Dagen perioden m börjar: lönedagen i m, eller bankdagen före om den är helg eller röd dag. Lönedag 1 = den 1:a.
+function payStart(m, pay) {
+  const [y, mo] = m.split('-').map(Number), x = new Date(y, mo - 1, pay);
+  if (pay > 1) for (let i = 0; i < 10 && !isBankDay(x); i++) x.setDate(x.getDate() - 1);
+  return x;
+}
+// Perioden (nyckel) som dagen hör till: den vars lönedag senast har varit.
+function payMonth(d, today = new Date()) {
+  const pay = d && d.settings && Number.isInteger(d.settings.payday) ? d.settings.payday : 1;
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const m = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}`;
+  if (pay === 1) return m;
+  if (day >= payStart(addMonths(m, 1), pay)) return addMonths(m, 1);   // t.ex. lönedag 2 jan som flyttas till december
+  return day < payStart(m, pay) ? addMonths(m, -1) : m;
 }
 
 // Does a recurring item apply in month m?

@@ -8,8 +8,8 @@ const TABS = ['month', 'settings'];   // 2026-12-23: Översikt borttagen
 const $ = (id) => document.getElementById(id);
 
 let data = loadData(store.get(CONFIG.storageKey));
-// Aktuell månad i appen: kalendermånaden (2026-12-23: Stäng månad och Lönedag borttagna).
-const activeMonth = () => currentMonth();
+// Aktuell månad i appen: perioden från senaste lönedagen (v10; lönedag 1 = kalendermånaden).
+const activeMonth = () => payMonth(data);   // v10: perioden med lönedag
 let month = activeMonth();
 let dialogRow = null;     // row in the month dialog (null = new one-off)
 
@@ -69,7 +69,13 @@ const shortOf = (m) => monthShort.format(toDate(m)).replace('.', '');
 const monthLabel = (m) => cap(monthFmt.format(toDate(m)));
 const monthShortLabel = (m) => cap(shortOf(m));
 const monthShortYear = (m) => `${monthShortLabel(m)} ${m.slice(2, 4)}`;
-const monthTitle = (m) => [monthLabel(m)];
+// v10 (2026-12-23): med lönedag står perioden under namnet, t.ex. "December 2026" och "23 dec – 22 jan".
+const payDay = () => data?.settings?.payday || 1;
+const ordinal = (n) => `${n}:${[1, 2].includes(n % 10) && n !== 11 && n !== 12 ? 'a' : 'e'}`;   // 1:a, 2:a, 3:e … 21:a, 22:a, 25:e
+const dayShort = new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short' });
+const monthSpan = (m) => { const a = payStart(m, payDay()), b = payStart(addMonths(m, 1), payDay()); b.setDate(b.getDate() - 1);
+  return `${dayShort.format(a)} – ${dayShort.format(b)}`.replace(/\./g, ''); };
+const monthTitle = (m) => (payDay() > 1 ? [monthLabel(m), el('small', { class: 'm-span', text: monthSpan(m) })] : [monthLabel(m)]);
 
 // Parse "1 234,50" / "1234.5" → öre (integer, no floats). null if invalid.
 function parseKr(s) {

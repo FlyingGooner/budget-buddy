@@ -2,7 +2,7 @@
 
 All data ligger i `localStorage` under `bb.data` (JSON). `loadData()` i `store.js` validerar allt och bygger nya objekt av kända fält; okända fält tas bort. Ändras formatet: ändra `loadData()`, `packData()`/`unpackData()` och den här filen tillsammans, och höj `DATA_VERSION` med en funktion i `MIGRATIONS` om ett fält byter betydelse.
 
-Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldon (från v8, 2026-12-23). Månader skrivs `YYYY-MM` och är kalendermånader (2026-12-23; tidigare kunde de vara lönemånader, se `payday` nedan). Id är korta strängar (`isId`).
+Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldon (från v8, 2026-12-23). Månader skrivs `YYYY-MM`; med lönedag är `2026-12` perioden från lönen i december till dagen före lönen i januari (v10, se `payday` nedan). Id är korta strängar (`isId`).
 
 ## Rot
 
@@ -25,7 +25,7 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldo
 | `categories` | `[{ id, name, type: 'income'\|'expense' }]`, max 60. `savings` = Sparande, `other`/`income-other` = reserv. |
 | `people` | `[{ id, name }]`. En post utan person är gemensam. |
 | `home` | Hemvaluta: SEK, EUR, USD, GBP, NOK eller DKK. |
-| `payday` | Borttaget 2026-12-23. Äldre data med lönedag > 1 flyttas en månad framåt vid inläsning (lönemånad → kalendermånad). |
+| `payday` | Heltal 1–28, förval 25 (v10, 2026-12-23). Perioden `YYYY-MM` börjar lönedagen i den månaden (bankdagen före vid helg eller röd dag). 1 = kalendermånader; data från före v7 utan lönedag får 1. Data från före v9 med lönedag flyttas en månad framåt vid inläsning (då hette nyckeln 2026-11 December). Med i backupen när den inte är 25. |
 | `startBalance`, `startMonth` | Borttaget 2026-12-23 (Startsaldo). Läses inte. |
 | `rates`, `ratesDate` | Appens inbyggda kurser (öre per enhet), för byte av hemvaluta. Egna kurser (`ratesOwn`) borttagna 2026-12-23; läses inte och följer inte med i exporten. |
 | `sort`, `catsV` | Sortering i Alla poster; engångstillägg av kategorier (äldre data). |
