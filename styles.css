@@ -819,3 +819,15 @@ button.prev-left { width: 100%; border: 0; border-bottom: 1px solid var(--outlin
 
 #sel-move { min-height: 44px; min-width: 0; padding: 0 10px; border: 1px solid var(--outline); border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font: inherit; }
 #sel-move:disabled { opacity: .6; }
+/* 2026-12-23 polering: översikten utan pil när inget går att fälla ut, jämnare luft, staplar i full bredd, tryck-respons */
+.fold-plain > .left-entry, #summary .left-entry { margin-bottom: 0; }
+#summary .fold-plain .segbar { margin-right: 0; }
+#summary .fold > summary .segbar, #summary .fold > summary .lgds { margin-right: -22px; }
+.row-main { transition: background-color .18s ease, transform .18s var(--m3-emph, ease); }
+.row-main:active { background: var(--surface-container-highest, var(--surface-container-high)); transform: scale(.99); }
+.cat-group > summary { transition: background-color .18s ease; border-radius: var(--r-sm); }
+.cat-group > summary:active { background: var(--surface-container-high); }
+.left-entry .link { min-height: 40px; display: inline-flex; align-items: center; }
+#month-title .m-span { letter-spacing: .01em; }
+.fold-plain h2 { padding-bottom: 0; }
+.fold-plain > .muted.small { margin: 8px 0 0; }

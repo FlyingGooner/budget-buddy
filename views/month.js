@@ -15,8 +15,10 @@ function startSel(r) {
   renderMonth();
 }
 function endSel() { if (!sel) return; sel = null; layerClosed('sel'); renderMonth(); }
-function monthRow(r) {
+// grouped = raden står under sin kategori: kategorin upprepas inte i underraden (2026-12-23, polering).
+function monthRow(r, grouped = false) {
   const li = el('li', { class: 'row' }), on = sel && sel.has(selKey(r));
+  const sub = grouped ? (hasPeople() ? personName(r.person) : '') : subLine(r);
   li.append(el('button', { type: 'button', class: 'row-main' + (on ? ' picked' : ''),
     'aria-label': sel ? `${r.name}, ${kr(r.amount)}` : `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
     ...(sel ? { 'aria-pressed': on ? 'true' : 'false' } : {}),
@@ -33,7 +35,7 @@ function monthRow(r) {
       contextmenu: (e) => { if (pressed || sel) e.preventDefault(); },
     } },
     sel ? el('span', { class: 'sel-box', 'aria-hidden': 'true', text: on ? '✓' : '' }) : null,
-    el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: subLine(r) })),
+    el('span', { class: 'row-name' }, el('span', { text: r.name }), sub ? el('span', { class: 'row-sub', text: sub }) : null),
     el('span', { class: 'amount', text: kr(r.amount) })));
   return li;
 }
@@ -114,7 +116,7 @@ function renderMonth() {
   // 2026-11-21: inkomster och kostnader i samma kort, två rader som fälls ut var för sig.
   fill($('income-card'), fold('inc',
     el('h2', { class: 'split' }, el('span', {}, 'Inkomster ', el('small', { class: 'netto', text: '(netto)' })), el('span', { text: kr(t.income) })),
-    income.length ? el('ul', { class: 'list' }, income.map(monthRow))
+    income.length ? el('ul', { class: 'list' }, income.map((r) => monthRow(r)))
       : emptyMsg('Inga inkomster den här månaden.', 'Lägg till', 'income')),
     fold('exp',
     el('h2', { class: 'split' }, el('span', { text: 'Kostnader' }),
@@ -181,6 +183,8 @@ function topCats(expense) {
 
 // Hopfällbart kort (2026-11-17): rubriken (och det viktigaste) syns alltid, resten fälls ut. Läget sparas i openCats.
 function fold(key, head, ...body) {
+  // Inget att fälla ut (t.ex. Per person utan personer): ett vanligt block utan pil (2026-12-23, polering).
+  if (!body.some(Boolean)) return el('div', { class: 'fold-plain' }, head);
   const d = el('details', { class: 'fold', open: openCats.has('#' + key) }, el('summary', {}, head), ...body);
   d.addEventListener('toggle', () => { if (d.open) openCats.add('#' + key); else openCats.delete('#' + key); });
   return d;
@@ -204,7 +208,7 @@ function expenseGroups(expense) {
           el('span', { class: 'cg-name' }, el('span', { text: catName(id) }), el('span', { class: 'cg-n', text: rs.length === 1 ? '1 post' : `${rs.length} poster` })),
           el('span', { class: 'cg-sum', text: kr(sum) }),
           el('span', { class: 'cg-track', 'aria-hidden': 'true' }, bar)),
-        el('ul', { class: 'list' }, rs.map(monthRow)));
+        el('ul', { class: 'list' }, rs.map((r) => monthRow(r, true))));
       d.addEventListener('toggle', () => { if (d.open) openCats.add(id); else openCats.delete(id); });
       return d;
     }));
@@ -237,7 +241,13 @@ function sharedSplit(lines) {
 }
 
 
-function changeMonth(n) { setMonth(addMonths(month, n)); }
+function changeMonth(n) {
+  setMonth(addMonths(month, n));
+  // 2026-12-23 (polering): korten glider in från det håll man bläddrar åt.
+  if (typeof motionOk === 'function' && motionOk())
+    for (const id of ['summary', 'income-card']) $(id).animate([{ opacity: 0, transform: `translateX(${n > 0 ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+}
 function setMonth(m) { if (sel) endSel(); month = m; renderMonth(); }
 $('sel-cancel').addEventListener('click', endSel);
 $('sel-delete').addEventListener('click', () => {

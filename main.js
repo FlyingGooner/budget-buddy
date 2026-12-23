@@ -219,12 +219,35 @@ function render() {
 // Tryck på ett filfält öppnar filväljaren, som döljer appen en stund: då ritas inget om (Android kan annars byta ut fältet).
 let shownMonth = activeMonth(), filePick = false;
 document.addEventListener('click', (e) => { if (e.target.matches?.('input[type=file]')) filePick = true; }, true);
-// 2026-12-17: utfällt innehåll tonar in bara när användaren själv fäller ut (styles.css, d-in). I nästa bildruta, när den är
-// öppen: Chrome startar inte animeringen om klassen sätts medan innehållet är dolt.
+// 2026-12-23: fäll ut och ihop med mjuk höjd (förut hoppade kortet; bara ut-fällning tonade in). Höjden glider från
+// nuvarande till ny (Web Animations, inget bibliotek); innehållet tonar in/ut. Bara när användaren trycker – inte vid
+// omritning – och aldrig med "minska rörelse". Knappar i rubriken (summary) sköter sig själva.
+const motionOk = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
+const D_MS = 280, D_EASE = 'cubic-bezier(.2, 0, 0, 1)';
 document.addEventListener('click', (ev) => {
   const sum = ev.target.closest && ev.target.closest('summary'), d = sum && sum.parentElement;
-  if (!(d instanceof HTMLDetailsElement) || d.open) return;
-  requestAnimationFrame(() => { if (!d.open) return; d.classList.add('d-in'); setTimeout(() => d.classList.remove('d-in'), 420); });
+  if (!(d instanceof HTMLDetailsElement) || sum !== d.firstElementChild || !d.closest('main')) return;
+  if (ev.target.closest('button, a, input, select, label') && ev.target.closest('button, a, input, select, label') !== sum) return;
+  if (!motionOk() || ev.defaultPrevented) return;
+  ev.preventDefault();
+  if (d.dataset.anim) return;   // pågår redan
+  const cs = getComputedStyle(d), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+  const closedH = sum.getBoundingClientRect().height + pad, from = d.getBoundingClientRect().height;
+  const body = [...d.children].filter((c) => c !== sum);
+  const done = (anim, after) => { d.dataset.anim = '1'; let ran = false; anim.onfinish = anim.oncancel = () => { if (ran) return; ran = true; after(); d.style.overflow = ''; delete d.dataset.anim; }; };
+  d.style.overflow = 'clip';
+  if (!d.open) {
+    d.open = true;
+    const to = d.getBoundingClientRect().height;
+    for (const c of body) c.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: D_MS, easing: D_EASE, delay: 40, fill: 'backwards' });
+    done(d.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: D_MS, easing: D_EASE }), () => {});
+  } else {
+    for (const c of body) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D_MS * 0.6, easing: 'ease-out', fill: 'forwards' });
+    done(d.animate([{ height: from + 'px' }, { height: closedH + 'px' }], { duration: D_MS, easing: D_EASE, fill: 'forwards' }), () => {
+      d.open = false;
+      for (const a of d.getAnimations({ subtree: true })) a.cancel();
+    });
+  }
 }, true);
 function purge() { if (purgeTrash(data, isoToday())) store.set(CONFIG.storageKey, data); }
 document.addEventListener('visibilitychange', () => {
