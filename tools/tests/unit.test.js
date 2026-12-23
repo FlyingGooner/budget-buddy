@@ -310,3 +310,16 @@ T.test('Kvar från förra månaden räknas inte in i månaden (2026-12-23)', () 
   T.eq(rowsForMonth(d, '2026-12').map((r) => r.name).sort(), ['Bonus', 'Lön']);
   T.eq(d.oneOffs.length, 2, 'posten finns kvar (visas överst)');
 });
+T.test('v11: utfall från kalendermånaderna flyttas en månad bakåt med lönedag (2026-12-23)', () => {
+  const left = (o) => o.filter((x) => x.name === 'Kvar från förra månaden').map((x) => [x.month, x.amount]);
+  const raw = (v, payday) => ({ version: v, settings: payday == null ? {} : { payday }, oneOffs: [
+    { id: 'a', month: '2027-01', name: 'Kvar från förra månaden', type: 'income', amount: 374400, category: 'income-other' },
+    { id: 'b', month: '2026-12', name: 'Kvar från förra månaden', type: 'income', amount: 420000, category: 'income-other' },
+    { id: 'c', month: '2026-12', name: 'Resa', type: 'expense', amount: 100, category: 'other' }] });
+  T.eq(left(loadData(raw(10, 25)).oneOffs), [['2026-11', 420000], ['2026-12', 374400]]);
+  T.eq(left(loadData(raw(9)).oneOffs), [['2026-11', 420000], ['2026-12', 374400]], 'v9 utan lönedag = 25');
+  T.eq(left(loadData(raw(10, 1)).oneOffs), [['2027-01', 374400], ['2026-12', 420000]], 'kalendermånader: oförändrat');
+  const d = loadData(raw(10, 25));
+  T.eq(left(loadData(d).oneOffs), [['2026-11', 420000], ['2026-12', 374400]], 'bara en gång');
+  T.eq(d.oneOffs.find((o) => o.id === 'c').month, '2026-12', 'andra poster flyttas inte');
+});

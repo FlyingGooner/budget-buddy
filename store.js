@@ -69,7 +69,7 @@ const CATS_V = 3; // settings.catsV: one-time additions to older saved category 
 
 // Dataversion (2026-11-21): loadData() kör MIGRATIONS i ordning från den sparade versionen och sparar alltid den senaste.
 // Lägg en ny funktion här när fält byter betydelse; nya valfria fält behöver ingen (loadData fyller i standardvärden).
-const DATA_VERSION = 10;
+const DATA_VERSION = 11;
 const MIGRATIONS = {
   // 1 → 2: sparkonton kan fyllas på av engångssparande (feeds kan peka på avvikelser), papperskorgen minns kontokopplingar.
   // Inga gamla fält ändrar betydelse, så inget behöver skrivas om.
@@ -171,6 +171,22 @@ const MIGRATIONS = {
   // 9 → 10 (2026-12-23): Lönedag tillbaka (settings.payday, förval 25). En period heter efter lönemånaden: December =
   // 25 dec – 24 jan. Nycklarna flyttas inte – det som låg i december ligger kvar där. Sätts i loadData.
   10: (d) => d,
+  // 10 → 11 (2026-12-23): utfall ("Kvar från förra månaden") som fylldes i med kalendermånader (v9–v10) hör till lönen
+  // före: det som var kvar den 24 dec är utfallet för novembers lön (25 nov – 22 dec), inte decembers. Med lönedag flyttas
+  // de en månad bakåt; finns redan ett utfall där behålls det.
+  11: (d) => {
+    const pay = isObj(d.settings) && Number.isInteger(d.settings.payday) ? d.settings.payday : 25;
+    if (!(d.version === 9 || d.version === 10) || pay <= 1 || !Array.isArray(d.oneOffs)) return d;
+    const isLeft = (o) => isObj(o) && o.name === LEFT_NAME && isMonth(o.month);
+    const taken = new Set(), ones = [];
+    for (const o of [...d.oneOffs].sort((a, b) => (isLeft(a) && isLeft(b) ? (a.month < b.month ? -1 : 1) : 0))) {
+      if (!isLeft(o)) { ones.push(o); continue; }
+      const m = addMonths(o.month, -1);
+      if (taken.has(m)) continue;
+      taken.add(m); ones.push({ ...o, month: m });
+    }
+    return { ...d, oneOffs: ones };
+  },
 };
 function migrate(d) {
   let v = Number.isInteger(d.version) && d.version >= 1 ? d.version : DATA_VERSION;   // utan version (t.ex. papperskorgens poster) = redan aktuell

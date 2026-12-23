@@ -59,3 +59,6 @@ Sparkonton togs bort 2026-12-23: sparande är en vanlig kostnad i kategorin Spar
 Exporten har `version`; en export utan version räknas som version 1 och uppgraderas vid import.
 
 `exportText()` skriver `{ app, format, exported, data }` där `data` är `packData()`: samma fält men utan standardvärden, `type` som `i`/`e`, och utan `trash` och sortering. `importText()` → `unpackData()` → `loadData()`.
+
+## Versioner
+- v11 (2026-12-23): engångsposter med namnet *Kvar från förra månaden* (utfall, sparas under månaden efter) flyttas en månad bakåt vid inläsning av v9/v10-data med lönedag > 1.
