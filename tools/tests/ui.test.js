@@ -230,7 +230,7 @@ T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra
   await T.until(() => stored().settings.payday === 25, 'lönedagen sparades inte');
   T.eq(activeMonth(), '2026-10', '9 nov hör till oktober med lönedag 25');
   setMonth('2026-12'); await T.wait();
-  T.ok(/23 dec – 24 jan/.test($id('month-title').textContent), $id('month-title').textContent);
+  T.ok(/Lön 23 dec · till 24 jan/.test($id('month-title').textContent), $id('month-title').textContent);
   $id('s-payday').value = '1'; $id('s-payday').dispatchEvent(new Event('change'));
   await T.until(() => stored().settings.payday === 1, 'tillbaka');
   setMonth(m0);

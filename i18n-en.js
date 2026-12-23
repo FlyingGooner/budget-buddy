@@ -201,6 +201,7 @@ I18N.add({
   [/^Den (\d+):a$/, (g) => `The ${g[1]}${g[1] === '1' || g[1] === '21' ? 'st' : 'nd'}`],
   [/^(\d+):e$/, '$1th'],
   [/^(\d+):a$/, (g) => `${g[1]}${g[1] === '1' || g[1] === '21' ? 'st' : 'nd'}`],
+  [/^Lön (\d+) (\S+) · till (\d+) (\S+)$/, (g, tr) => `Pay ${g[1]} ${tr(g[2])} · until ${g[3]} ${tr(g[4])}`],
   [/^Lönedag: den (\d+):[ae]$/, (g) => `Payday: the ${g[1]}${({ 1: 'st', 21: 'st', 2: 'nd', 22: 'nd' })[g[1]] || 'th'}`],
   [/^\+ (\d+) dolda konton: $/, '+ $1 hidden accounts: '],
   [/^\+ 1 dolt konto \((.+)\)$/, '+ 1 hidden account ($1)'],
