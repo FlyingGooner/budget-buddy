@@ -211,6 +211,7 @@ T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta
 T.test('Kvar från förra månaden: raden öppnar rutan för förra månaden, även i en kommande månad (2026-12-23)', async () => {
   const m0 = month, next = addMonths(activeMonth(), 1);
   data.oneOffs.push({ id: 'lf1', month: next, name: 'Kvar från förra månaden', type: 'income', amount: 374400, category: 'income-other', person: null });
+  data.recurring.push({ id: 'lf2', name: 'Lön L', type: 'income', amount: 100000, category: 'salary', start: '2026-01' });
   save(); setMonth(next); await T.wait();
   const row = document.querySelector('#summary button.prev-left');
   T.ok(row, 'raden är en knapp');
@@ -219,7 +220,7 @@ T.test('Kvar från förra månaden: raden öppnar rutan för förra månaden, ä
   T.ok($id('ld-title').textContent.includes(new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(activeMonth()))), 'förra månadens namn');
   $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
   await T.until(() => stored().oneOffs.some((o) => o.month === next && o.name === 'Kvar från förra månaden' && o.amount === 500000), 'beloppet sparades inte för rätt månad');
-  data.oneOffs = data.oneOffs.filter((o) => o.name !== 'Kvar från förra månaden'); save(); setMonth(m0);
+  data.oneOffs = data.oneOffs.filter((o) => o.name !== 'Kvar från förra månaden'); data.recurring = data.recurring.filter((r) => r.id !== 'lf2'); save(); setMonth(m0);
 });
 T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra', async () => {
   const m0 = month;
@@ -241,7 +242,7 @@ T.test('Markera flera (2026-12-23): markera två poster och ta bort dem på en g
     { id: 'ms2', name: 'Lön M', type: 'income', amount: 100000, category: 'salary', start: '2026-01' });
   save(); setMonth(activeMonth()); await T.wait();
   const n0 = stored().recurring.length + stored().oneOffs.length;
-  $id('sel-start').click(); await T.wait();
+  startSel(null); await T.wait();
   T.ok(!$id('sel-bar').hidden && $id('add-pair').hidden, 'markeringsläget visas');
   T.ok($id('sel-delete').disabled, 'Ta bort avstängd utan markering');
   document.querySelectorAll('#expense-card details').forEach((d) => { d.open = true; });
@@ -257,7 +258,7 @@ T.test('Markera flera (2026-12-23): markera två poster och ta bort dem på en g
   await T.until(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Ångra' && b.offsetParent), 'Ångra visas');
   [...document.querySelectorAll('button')].find((b) => b.textContent === 'Ångra' && b.offsetParent).click();
   await T.until(() => stored().recurring.length + stored().oneOffs.length === n0, 'Ångra tog tillbaka');
-  $id('sel-start').click(); await T.wait(); $id('sel-cancel').click(); await T.wait();
+  startSel(null); await T.wait(); $id('sel-cancel').click(); await T.wait();
   T.ok($id('sel-bar').hidden, 'Avbryt lämnar markeringsläget');
 });
 T.test('Visa alla kostnader (2026-12-23): öppnar alla kategorier, Fäll ihop stänger', async () => {
@@ -277,7 +278,7 @@ T.test('Markera flera: Flytta till kategori (2026-12-23), Ångra tar tillbaka', 
   data.recurring.push({ id: 'mv1', name: 'Spotify', type: 'expense', amount: 12000, category: 'other', start: '2026-01' },
     { id: 'mv2', name: 'Netflix', type: 'expense', amount: 15000, category: 'other', start: '2026-01' });
   save(); setMonth(activeMonth()); await T.wait();
-  $id('sel-start').click(); await T.wait();
+  startSel(null); await T.wait();
   T.ok($id('sel-move').disabled, 'Flytta avstängd utan markering');
   sel.add('rec:mv1'); sel.add('rec:mv2'); renderMonth();
   T.ok(!$id('sel-move').disabled, 'Flytta går att välja');
@@ -287,4 +288,14 @@ T.test('Markera flera: Flytta till kategori (2026-12-23), Ångra tar tillbaka', 
   [...document.querySelectorAll('button')].find((b) => b.textContent === 'Ångra' && b.offsetParent).click();
   await T.until(() => stored().recurring.filter((r) => r.id.startsWith('mv')).every((r) => r.category === 'other'), 'Ångra');
   data.recurring = data.recurring.filter((r) => !r.id.startsWith('mv')); save();
+});
+T.test('Långt tryck på en rad startar markeringen (ingen knapp Markera flera)', async () => {
+  data.recurring.push({ id: 'lp1', name: 'Tidning', type: 'expense', amount: 9900, category: 'other', start: '2026-01' });
+  save(); setMonth(activeMonth()); await T.wait();
+  T.ok(!$id('sel-start'), 'knappen finns inte');
+  const row = [...document.querySelectorAll('#tab-month .row-main')].find((b) => b.textContent.includes('Tidning'));
+  row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  await T.until(() => !$id('sel-bar').hidden, 'långt tryck startade inte markeringen');
+  T.eq($id('sel-count').textContent, '1 markerad');
+  endSel(); data.recurring = data.recurring.filter((r) => r.id !== 'lp1'); save();
 });

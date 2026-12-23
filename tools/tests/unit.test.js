@@ -201,7 +201,7 @@ T.test('v7: lönedag och stängda månader borttagna', () => {
   const carry = d.oneOffs.filter((o) => o.name === 'Kvar från förra månaden').map((o) => [o.month, o.type, o.amount, o.category]);
   T.eq(carry, [['2026-12', 'income', 300000, 'income-other'], ['2027-01', 'expense', 50000, 'other']]);
   T.eq(d.oneOffs.find((o) => o.id === 'o1').month, '2026-12');
-  T.eq(monthTotals(d, '2026-12').left, 3100000 - 5000 + 300000);
+  T.eq(monthTotals(d, '2026-12').left, 3100000 - 5000);   // 2026-12-23: Kvar från förra månaden räknas inte in
   T.eq(loadData(d), d);                                               // flyttas bara en gång
   T.eq(loadData(unpackData(packData(d))).oneOffs.length, d.oneOffs.length);
   // gammal backup med lönedag läses in på samma sätt
@@ -301,4 +301,12 @@ T.test('payMonth: perioden från lönedagen, helg och röd dag → bankdagen fö
   T.eq(payStart('2027-12', 25).getDate(), 23, 'jul 2027: 24–26 dec stängt, 25 lör → 23');
   T.ok(!isBankDay(new Date(2027, 2, 26)) && !isBankDay(new Date(2027, 2, 29)), 'långfredag och annandag påsk 2027');
   T.ok(!isBankDay(new Date(2027, 5, 25)), 'midsommarafton 2027');
+});
+T.test('Kvar från förra månaden räknas inte in i månaden (2026-12-23)', () => {
+  const d = loadData({ version: 10, settings: { payday: 1 }, recurring: [{ id: 'l', name: 'Lön', type: 'income', amount: 1000, category: 'salary', start: '2026-01' }],
+    oneOffs: [{ id: 'k', month: '2026-12', name: 'Kvar från förra månaden', type: 'income', amount: 500, category: 'income-other' },
+      { id: 'b', month: '2026-12', name: 'Bonus', type: 'income', amount: 200, category: 'income-other' }] });
+  T.eq(monthTotals(d, '2026-12').income, 1200);
+  T.eq(rowsForMonth(d, '2026-12').map((r) => r.name).sort(), ['Bonus', 'Lön']);
+  T.eq(d.oneOffs.length, 2, 'posten finns kvar (visas överst)');
 });

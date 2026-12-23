@@ -819,3 +819,4 @@ button.prev-left { width: 100%; border: 0; border-bottom: 1px solid var(--outlin
 
 #sel-move { min-height: 44px; min-width: 0; padding: 0 10px; border: 1px solid var(--outline); border-radius: var(--r-sm); background: var(--surface); color: var(--on-surface); font: inherit; }
 #sel-move:disabled { opacity: .6; }
+.prev-left .pl-label { display: flex; flex-direction: column; gap: 1px; } .prev-left .pl-note { font-size: .75rem; opacity: .85; }

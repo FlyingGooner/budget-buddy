@@ -542,6 +542,9 @@ function applies(r, m) {
   return m >= r.start && (!r.end || m <= r.end);   // v9: alltid varje månad
 }
 
+// "Kvar från förra månaden" (ifyllt med ✎ Fyll i vad som blev kvar) sparas som en engångspost i nästa månad men räknas
+// inte in där (2026-12-23, önskemål): månaden ska visa sin egen ekonomi. Det visas bara som raden Kvar från … överst.
+const LEFT_NAME = 'Kvar från förra månaden';
 // All rows for a month: recurring (with any adjustment) + one-offs.
 function rowsForMonth(data, m) {
   const adj = data.adjustments[m] || {};
@@ -553,7 +556,7 @@ function rowsForMonth(data, m) {
       amount: adjusted ? adj[r.id] : r.amount, base: r.amount, adjusted });
   }
   for (const o of data.oneOffs) {
-    if (o.month !== m) continue;
+    if (o.month !== m || o.name === LEFT_NAME) continue;
     rows.push({ id: o.id, kind: 'one', name: o.name, type: o.type, category: o.category, person: o.person, src: o.src || null,
       amount: o.amount, base: o.amount, adjusted: false });
   }

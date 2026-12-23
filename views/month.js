@@ -6,7 +6,7 @@ function rowLabel(r) {
   return bits.join(', ');
 }
 
-// Markeringsläget (2026-12-23): sel = Set med "rec:id" / "one:id", null = av. Tryck länge på en rad eller Markera flera.
+// Markeringsläget (2026-12-23): sel = Set med "rec:id" / "one:id", null = av. Tryck länge på en rad (knappen Markera flera borttagen 2026-12-23).
 let sel = null, pressTimer = null, pressed = false;
 const selKey = (r) => `${r.kind === 'rec' ? 'rec' : 'one'}:${r.id}`;
 function startSel(r) {
@@ -91,7 +91,7 @@ function renderMonth() {
   const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
   // Tryck på raden för att ändra det som blev kvar förra månaden (2026-12-23) – går också från en kommande månad.
   fill($('summary'), fold('kvar', [inLeft ? el('button', { type: 'button', class: 'prev-left', 'aria-label': `Kvar från ${prevName}: ${kr(signedLeft(inLeft), true)}. Ändra`,
-      on: { click: stop(() => openLeftDialog(addMonths(month, -1))) } }, el('span', { text: `Kvar från ${prevName}:` }),
+      on: { click: stop(() => openLeftDialog(addMonths(month, -1))) } }, el('span', { class: 'pl-label' }, el('span', { text: `Kvar från ${prevName}:` }), el('small', { class: 'pl-note', text: 'Räknas inte in i månaden' })),
       el('strong', { class: signedLeft(inLeft) < 0 ? 'neg' : 'pos', text: kr(signedLeft(inLeft), true) })) : null,
     el('h2', { text: leftWord }),
     el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
@@ -132,7 +132,6 @@ function renderMonth() {
 
 // Vad blev kvar (2026-12-23): skrivs in i månaden och blir avvikelsen "Kvar från förra månaden" (inkomst; underskott =
 // kostnad i Övrigt) i nästa månad. Bara en sådan per månad.
-const LEFT_NAME = 'Kvar från förra månaden';
 const monthName = (m) => new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(m));
 // "novembers lön", "mars lön" (genitiv: inget extra s efter s).
 const salaryOf = (m) => { const n = monthName(m); return `${n.endsWith('s') ? n : n + 's'} lön`; };
@@ -145,7 +144,7 @@ function openLeftDialog(m = month) {
   const next = addMonths(m, 1), cur = leftEntry(next), t = monthTotals(data, m);
   $('ld-title').textContent = payDay() > 1 ? `Vad blev kvar av ${salaryOf(m)}?` : `Vad blev kvar i ${monthName(m)}?`;
   $('ld-label').textContent = `Kvar på kontot (${unit()})`;
-  $('ld-sub').textContent = `Blir inkomsten Kvar från förra månaden i ${monthLabel(next).toLowerCase()}. Planerat: ${kr(t.left, true)}.`;
+  $('ld-sub').textContent = `Visas överst i ${monthLabel(next).toLowerCase()} men räknas inte in där. Planerat: ${kr(t.left, true)}.`;
   $('ld-amount').value = cur ? (cur.type === 'expense' && cur.amount ? '-' : '') + krInput(cur.amount) : '';
   $('ld-delete').hidden = !cur;
   $('ld-error').textContent = '';
@@ -243,7 +242,6 @@ function sharedSplit(lines) {
 
 function changeMonth(n) { setMonth(addMonths(month, n)); }
 function setMonth(m) { if (sel) endSel(); month = m; renderMonth(); }
-$('sel-start').addEventListener('click', () => startSel(null));
 $('sel-cancel').addEventListener('click', endSel);
 $('sel-delete').addEventListener('click', () => {
   if (!sel || !sel.size) return;

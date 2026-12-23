@@ -228,5 +228,6 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 
 ### Önskemål 2026-12-23 (efter Lönedag)
 - Med lönedag: "Kvar från novembers lön" och "Vad blev kvar av decembers lön?" (`salaryOf`, mars → "mars lön").
-- Markera flera (knapp under ＋ Lägg till, eller långt tryck på en rad): Ta bort (papperskorgen, Ångra) och Flytta till … (ny kategori; bara kostnader eller bara inkomster). Markeringsläget är ett lager i Bakåt (`sel`).
+- Markera flera (långt tryck på en rad; knappen togs bort samma dag): Ta bort (papperskorgen, Ångra) och Flytta till … (ny kategori; bara kostnader eller bara inkomster). Markeringsläget är ett lager i Bakåt (`sel`).
 - Visa alla kostnader / Fäll ihop kategorierna överst under Kostnader (när det finns mer än en kategori).
+- Kvar från förra månaden räknas inte in i månaden (rowsForMonth hoppar över `LEFT_NAME`); visas bara som raden Kvar från … överst med "Räknas inte in i månaden".
