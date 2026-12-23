@@ -99,7 +99,7 @@ function renderMonth() {
       t.left > 0 ? legend('s-left', leftWord) : null),
     // 2026-12-23: fyll i vad som blev kvar – visas här, följer inte med.
     month <= activeMonth() ? el('p', { class: 'left-entry' }, el('button', { type: 'button', class: 'link', on: { click: stop(() => openLeftDialog()) },
-      text: outLeft ? `✎ Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före lönen` : '✎ Fyll i utfall' })) : null,
+      text: outLeft ? `✎ Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${payDay() > 1 ? monthName(addMonths(month, 1)) + 'lönen' : 'nästa lön'}` : '✎ Fyll i utfall' })) : null,   // t.ex. "dagen före decemberlönen"
     ],
     perPerson(rows)));
 
@@ -140,7 +140,7 @@ function openLeftDialog(m = month) {
   leftMonth = m;
   const next = addMonths(m, 1), cur = leftEntry(next), t = monthTotals(data, m);
   $('ld-title').textContent = payDay() > 1 ? `Utfall för ${salaryOf(m)}` : `Utfall för ${monthName(m)}`;
-  $('ld-label').textContent = `Kvar på kontot dagen före nästa lön (${unit()})`;
+  $('ld-label').textContent = `Kvar på kontot dagen före ${payDay() > 1 ? monthName(addMonths(m, 1)) + 'lönen' : 'nästa lön'} (${unit()})`;
   $('ld-sub').textContent = `Planerat: ${kr(t.left, true)}. Följer inte med till nästa månad.`;
   $('ld-amount').value = cur ? (cur.type === 'expense' && cur.amount ? '-' : '') + krInput(cur.amount) : '';
   $('ld-delete').hidden = !cur;

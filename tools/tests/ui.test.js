@@ -216,7 +216,7 @@ T.test('Utfall (2026-12-23): fylls i och visas i månaden, följer inte med till
   [...document.querySelectorAll('#summary .left-entry button')][0].click();
   await T.until(() => $id('left-dialog').open, 'rutan öppnades inte');
   $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
-  await T.until(() => /Utfall: \+5\s000\skr kvar dagen före lönen/.test($id('summary').textContent), $id('summary').textContent);
+  await T.until(() => /Utfall: \+5\s000\skr kvar dagen före (nästa lön|\S+lönen)/.test($id('summary').textContent), $id('summary').textContent);
   T.eq(monthTotals(data, next).income, inc0, 'räknas inte in i nästa månad');
   setMonth(next); await T.wait();
   T.eq(document.querySelectorAll('#summary .prev-left').length, 0, 'ingen Kvar från-rad');
@@ -311,4 +311,14 @@ T.test('Nytt belopp varje månad från … (2026-12-23): tidigare månader behå
   T.eq([amt(prev), amt(cur), amt(next)], [39900, 44900, 44900]);
   T.eq(rowsForMonth(data, cur).filter((r) => r.name === 'Bredband').length, 1, 'bara en post per månad');
   data.recurring = data.recurring.filter((r) => r.name !== 'Bredband'); save(); setMonth(m0);
+});
+T.test('Tillbaka i appen fäller ihop allt igen (2026-12-23)', async () => {
+  data.recurring.push({ id: 'fv1', name: 'El', type: 'expense', amount: 50000, category: 'home', start: '2026-01' },
+    { id: 'fv2', name: 'Buss', type: 'expense', amount: 40000, category: 'transport', start: '2026-01' });
+  save(); setMonth(activeMonth()); await T.wait();
+  document.querySelector('#income-card .show-all').click(); await T.wait();
+  T.ok(document.querySelectorAll('#tab-month details.cat-group[open]').length >= 2, 'öppna');
+  document.dispatchEvent(new Event('visibilitychange')); await T.wait();
+  T.eq(document.querySelectorAll('#tab-month details[open]').length, 0, 'hopfällt');
+  data.recurring = data.recurring.filter((r) => !r.id.startsWith('fv')); save();
 });

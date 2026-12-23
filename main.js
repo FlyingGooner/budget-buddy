@@ -236,7 +236,11 @@ document.addEventListener('visibilitychange', () => {
     shownMonth = now;
   }
   purge();
-  if (!document.activeElement?.matches?.('input, textarea, select') && !document.querySelector('dialog[open]')) render();
+  if (!document.activeElement?.matches?.('input, textarea, select') && !document.querySelector('dialog[open]')) {
+    // 2026-12-23 (önskemål): tillbaka i appen = allt hopfällt igen, som vid flikbyte (inte mitt i en markering).
+    if (typeof sel === 'undefined' || !sel) { for (const d of document.querySelectorAll('main details[open]')) d.open = false; openCats.clear(); }
+    render();
+  }
 });
 
 // ---------- Start ----------

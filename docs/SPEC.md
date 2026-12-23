@@ -232,6 +232,6 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 - Visa alla kostnader / Fäll ihop kategorierna överst under Kostnader (när det finns mer än en kategori).
 - Kvar från förra månaden räknas inte in i månaden (rowsForMonth hoppar över `LEFT_NAME`); visas bara som raden Kvar från … överst.
 - Ändrat samma dag: det som blev kvar visas i månaden själv (✎ Blev kvar: … · följer inte med); raden Kvar från … överst i nästa månad borttagen.
-- Utfall: ✎ Fyll i utfall / ✎ Utfall: +X kr kvar dagen före lönen (kvar på kontot dagen före nästa lön; följer inte med).
+- Utfall: ✎ Fyll i utfall / ✎ Utfall: +X kr kvar dagen före nästa lön (kvar på kontot dagen före nästa lön; följer inte med).
 - Ändra belopp på återkommande post: växeln Nytt belopp varje månad från <månad> (`setAmountAhead`: posten avslutas månaden före och en ny tar vid; börjar den denna månad ändras bara beloppet).
 - v11: utfall som fylldes i med kalendermånader (v9–v10) flyttas en månad bakåt när lönedag > 1 (kvar den 24 dec = utfall för novembers lön).
