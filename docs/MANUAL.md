@@ -7,9 +7,9 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Allt återkommande läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.
 
 ## Månad
-- **Utfall** (knappen till höger om beloppet Efter räkningar, **✎ Utfall**): skriv in vad som fanns kvar på kontot dagen före nästa lön. Beloppet står där (t.ex. i november: *Utfall +3 744 kr, dagen före decemberlönen*) men följer inte med till nästa månad – varje månad visar bara sin egen ekonomi. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.
+- **Utfall** (knappen till höger om beloppet Efter räkningar): skriv in vad som fanns kvar på kontot dagen före nästa lön. Beloppet står där (t.ex. i november: *Utfall +3 744 kr, dagen före decemberlönen*) men följer inte med till nästa månad – varje månad visar bara sin egen ekonomi. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.
 - **Efter räkningar** under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Månaden går från lönedagen till dagen före nästa lön och heter efter lönen: med lönedag 25 är **December** 25 dec – 24 jan (under månadens namn står när lönen kommer och sista dagen, t.ex. *Lön 23 dec · till 24 jan*). Lönedagen väljer du under **Inställningar → Hushåll → Lönedag**; är den en helg eller röd dag börjar månaden bankdagen före. Väljer du den 1:a blir det vanliga kalendermånader. Stapeln under visar vart inkomsten går. Beloppen finns i korten nedanför.
-- **Inkomster** och **Kostnader** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står **Sparat i månaden** med andel av inkomsten.
+- **Inkomster** och **Kostnader** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori.
 - Tryck på en post för att ändra beloppet den här månaden – skriv 0 om den inte blir av, eller det vanliga beloppet igen. Kryssa i **Nytt belopp varje månad från …** om beloppet ändras för gott (t.ex. ett nytt pris på bredbandet): då gäller det från den månaden och framåt, och tidigare månader behåller det gamla. Under **Mer** finns **Ändra posten (alla månader)** (namn, belopp, kategori, period) och **Ta bort** (posten hamnar i papperskorgen).
 - Vill du avsluta en post, fyll i **Till månad**. Poster som har slutat eller inte börjat syns i de månader de gäller.
 - Byt månad med **◀ ▶** eller svep. Tryck på **Månad** i menyn för att komma tillbaka till aktuell månad.
@@ -22,7 +22,7 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Under diagrammet står samma tal i en tabell – de tre senaste månaderna, resten under **Visa … månader till**. Tryck på en månad för att öppna den.
 
 ## Sparande
-- Sparande är en vanlig kostnad i kategorin **Sparande**: **＋ Lägg till → Kostnad → Återkommande**, t.ex. *Buffert 2 000 kr*. Det minskar Efter räkningar och räknas i **Sparat i månaden**.
+- Sparande är en vanlig kostnad i kategorin **Sparande**: **＋ Lägg till → Kostnad → Återkommande**, t.ex. *Buffert 2 000 kr*. Det minskar Efter räkningar.
 
 ## Kreditkort
 - Lägg in fakturan som en vanlig kostnad (kategorin Kreditkort). Skiljer sig fakturan en månad, ändra beloppet för just den månaden.
@@ -41,7 +41,7 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 ## Backup och flytt
 - Under **Inställningar → Allmänt → Data**: tryck **Spara backup-fil** då och då. För att läsa tillbaka: **Läs in backup-fil**, kontrollera och tryck **Ersätt** (Ångra finns).
 - Filen låses alltid med **din kod** (Visa, Kopiera, Ny kod). Spara koden i din lösenordshanterare – på en ny telefon behöver du den. Läser du in en fil med en annan kod frågar appen efter den koden och använder den sedan.
-- Under **Fler val**: Exportera CSV och Radera all data.
+- Under **Fler val**: Radera all data.
 
 ## Varför din data är säker här
 - **Ingen server att hacka.** Din data finns bara i din telefon.

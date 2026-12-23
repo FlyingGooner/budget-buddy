@@ -7,9 +7,9 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - Everything recurring is entered once and then applies every month. The app works out what is left.
 
 ## Month
-- **Outcome** (the button to the right of the After bills amount, **✎ Outcome**): enter what was left in the account the day before the next payday. The amount is shown there (e.g. in November: *Outcome +3 744 kr, the day before the December salary*) but is not carried to the next month – each month only shows its own finances. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.
+- **Outcome** (the button to the right of the After bills amount): enter what was left in the account the day before the next payday. The amount is shown there (e.g. in November: *Outcome +3 744 kr, the day before the December salary*) but is not carried to the next month – each month only shows its own finances. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.
 - **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). The month runs from payday to the day before the next salary and is named after the salary: with payday 25, **December** is 25 Dec – 24 Jan (under the month name you see when the salary arrives and the last day, e.g. *Pay 23 Dec · until 24 Jan*). Choose payday under **Settings → Household → Payday**; if it is a weekend or bank holiday, the month starts the banking day before. Choosing the 1st gives ordinary calendar months. The bar below shows where the income goes. The amounts are in the cards below.
-- **Income** and **Expenses** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them is **Saved this month** with its share of income.
+- **Income** and **Expenses** share one card and are folded – tap a row to see it. Expenses are grouped by category.
 - Tap an item to change the amount for this month – enter 0 if it does not happen, or the usual amount again. Tick **New amount every month from …** if the amount changes for good (e.g. a new broadband price): it then applies from that month onwards, and earlier months keep the old one. Under **More** you find **Edit item (all months)** (name, amount, category, period) and **Delete** (the item goes to the trash).
 - To end an item, fill in **To month**. Items that have ended or not started show in the months they apply to.
 - Change month with **◀ ▶** or swipe. Tap **Month** in the menu to return to the current month.
@@ -22,7 +22,7 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - Below the chart the same figures are in a table – the three latest months, the rest under **Show … more months**. Tap a month to open it.
 
 ## Savings
-- Saving is an ordinary cost in the category **Savings**: **＋ Add → Cost → Recurring**, e.g. *Buffer 2 000 kr*. It reduces After bills and counts in **Saved this month**.
+- Saving is an ordinary cost in the category **Savings**: **＋ Add → Cost → Recurring**, e.g. *Buffer 2 000 kr*. It reduces After bills.
 
 ## Credit cards
 - Add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.
@@ -41,7 +41,7 @@ The same text is in the app under **Settings → General → Help and manual**. 
 ## Backup and moving
 - Under **Settings → General → Data**: tap **Save backup file** now and then. To restore: **Load backup file**, check and tap **Replace** (Undo is available).
 - The file is always locked with **your code** (Show, Copy, New code). Save the code in your password manager – you need it on a new phone. If you read a file with another code, the app asks for that code and then uses it.
-- Under **More options**: Export CSV and Delete all data.
+- Under **More options**: Delete all data.
 
 ## Why your data is safe here
 - **No server to hack.** Your data is only on your phone.

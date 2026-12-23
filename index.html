@@ -28,7 +28,6 @@
   <script defer blocking="render" src="glass.js"></script>
   <script defer blocking="render" src="apps.js"></script>
   <script defer blocking="render" src="backup.js"></script>
-  <script defer blocking="render" src="csv.js"></script>
   <script defer blocking="render" src="nav.js"></script>
   <script defer blocking="render" src="store.js"></script>
   <script defer blocking="render" src="app.js"></script>
@@ -157,8 +156,7 @@
         <div class="pwd-box" id="pwd-box"></div>
         <p class="error" id="import-error" role="alert"></p>
 <details class="sect data-more">
-          <summary><span>Fler val</span><span class="sect-sub">CSV, egen kod, radera</span></summary>
-          <div class="csv-row"><button type="button" class="btn text" id="csv-export">Exportera CSV</button><p class="muted small">Ett okrypterat kalkylark, t.ex. för Excel.</p></div>
+          <summary><span>Fler val</span><span class="sect-sub">Radera</span></summary>
           <p class="muted small">All data finns bara i den här webbläsaren. Läs in backup-filen på en annan enhet för att flytta den.</p>
           <div class="actions"><button type="button" class="btn text danger" id="reset">Radera all data</button></div>
         </details>
@@ -167,7 +165,7 @@
         <details class="card set-sec" id="trash-card">
           <summary><span class="set-title">Papperskorg</span><span class="sect-sub" id="sum-trash"></span></summary>
           <div class="set-body">
-          <p class="muted small">Poster, avvikelser och sparkonton du tar bort ligger här i 30 dagar. Sedan raderas de för gott.</p>
+          <p class="muted small">Poster du tar bort ligger här i 30 dagar. Sedan raderas de för gott.</p>
           <ul class="list" id="trash-list"></ul>
           <div class="actions"><span class="spacer"></span><button type="button" class="btn text danger" id="trash-empty" hidden>Töm papperskorgen</button></div>
           </div>
@@ -191,9 +189,9 @@
           <p>Allt återkommande läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.</p>
         </details>
         <details><summary>Månad</summary>
-          <p>Utfall (knappen till höger om beloppet Efter räkningar, ✎ Utfall): skriv in vad som fanns kvar på kontot dagen före nästa lön. Beloppet står där (t.ex. i november: *Utfall +3 744 kr, dagen före decemberlönen*) men följer inte med till nästa månad – varje månad visar bara sin egen ekonomi. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.</p>
+          <p>Utfall (knappen till höger om beloppet Efter räkningar): skriv in vad som fanns kvar på kontot dagen före nästa lön. Beloppet står där (t.ex. i november: *Utfall +3 744 kr, dagen före decemberlönen*) men följer inte med till nästa månad – varje månad visar bara sin egen ekonomi. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.</p>
           <p>Efter räkningar under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Månaden går från lönedagen till dagen före nästa lön och heter efter lönen: med lönedag 25 är December 25 dec – 24 jan (under månadens namn står när lönen kommer och sista dagen, t.ex. *Lön 23 dec · till 24 jan*). Lönedagen väljer du under Inställningar → Hushåll → Lönedag; är den en helg eller röd dag börjar månaden bankdagen före. Väljer du den 1:a blir det vanliga kalendermånader. Stapeln under visar vart inkomsten går. Beloppen finns i korten nedanför.</p>
-          <p>Inkomster och Kostnader ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står Sparat i månaden med andel av inkomsten.</p>
+          <p>Inkomster och Kostnader ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori.</p>
           <p>Tryck på en post för att ändra beloppet den här månaden – skriv 0 om den inte blir av, eller det vanliga beloppet igen. Kryssa i Nytt belopp varje månad från … om beloppet ändras för gott (t.ex. ett nytt pris på bredbandet): då gäller det från den månaden och framåt, och tidigare månader behåller det gamla. Under Mer finns Ändra posten (alla månader) (namn, belopp, kategori, period) och Ta bort (posten hamnar i papperskorgen).</p>
           <p>Vill du avsluta en post, fyll i Till månad. Poster som har slutat eller inte börjat syns i de månader de gäller.</p>
           <p>Byt månad med ◀ ▶ eller svep. Tryck på Månad i menyn för att komma tillbaka till aktuell månad.</p>
@@ -205,7 +203,7 @@
           <p>Under diagrammet står samma tal i en tabell – de tre senaste månaderna, resten under Visa … månader till. Tryck på en månad för att öppna den.</p>
         </details>
         <details><summary>Sparande</summary>
-          <p>Sparande är en vanlig kostnad i kategorin Sparande: ＋ Lägg till → Kostnad → Återkommande, t.ex. *Buffert 2 000 kr*. Det minskar Efter räkningar och räknas i Sparat i månaden.</p>
+          <p>Sparande är en vanlig kostnad i kategorin Sparande: ＋ Lägg till → Kostnad → Återkommande, t.ex. *Buffert 2 000 kr*. Det minskar Efter räkningar.</p>
         </details>
         <details><summary>Kreditkort</summary>
           <p>Lägg in fakturan som en vanlig kostnad (kategorin Kreditkort). Skiljer sig fakturan en månad, ändra beloppet för just den månaden.</p>
@@ -224,7 +222,7 @@
         <details><summary>Backup och flytt</summary>
           <p>Under Inställningar → Allmänt → Data: tryck Spara backup-fil då och då. För att läsa tillbaka: Läs in backup-fil, kontrollera och tryck Ersätt (Ångra finns).</p>
           <p>Filen låses alltid med din kod (Visa, Kopiera, Ny kod). Spara koden i din lösenordshanterare – på en ny telefon behöver du den. Läser du in en fil med en annan kod frågar appen efter den koden och använder den sedan.</p>
-          <p>Under Fler val: Exportera CSV och Radera all data.</p>
+          <p>Under Fler val: Radera all data.</p>
         </details>
         <details><summary>Varför din data är säker här</summary>
           <p>Ingen server att hacka. Din data finns bara i din telefon.</p>
@@ -253,9 +251,9 @@
           <p>Everything recurring is entered once and then applies every month. The app works out what is left.</p>
         </details>
         <details><summary>Month</summary>
-          <p>Outcome (the button to the right of the After bills amount, ✎ Outcome): enter what was left in the account the day before the next payday. The amount is shown there (e.g. in November: *Outcome +3 744 kr, the day before the December salary*) but is not carried to the next month – each month only shows its own finances. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.</p>
+          <p>Outcome (the button to the right of the After bills amount): enter what was left in the account the day before the next payday. The amount is shown there (e.g. in November: *Outcome +3 744 kr, the day before the December salary*) but is not carried to the next month – each month only shows its own finances. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.</p>
           <p>After bills below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). The month runs from payday to the day before the next salary and is named after the salary: with payday 25, December is 25 Dec – 24 Jan (under the month name you see when the salary arrives and the last day, e.g. *Pay 23 Dec · until 24 Jan*). Choose payday under Settings → Household → Payday; if it is a weekend or bank holiday, the month starts the banking day before. Choosing the 1st gives ordinary calendar months. The bar below shows where the income goes. The amounts are in the cards below.</p>
-          <p>Income and Expenses share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them is Saved this month with its share of income.</p>
+          <p>Income and Expenses share one card and are folded – tap a row to see it. Expenses are grouped by category.</p>
           <p>Tap an item to change the amount for this month – enter 0 if it does not happen, or the usual amount again. Tick New amount every month from … if the amount changes for good (e.g. a new broadband price): it then applies from that month onwards, and earlier months keep the old one. Under More you find Edit item (all months) (name, amount, category, period) and Delete (the item goes to the trash).</p>
           <p>To end an item, fill in To month. Items that have ended or not started show in the months they apply to.</p>
           <p>Change month with ◀ ▶ or swipe. Tap Month in the menu to return to the current month.</p>
@@ -267,7 +265,7 @@
           <p>Below the chart the same figures are in a table – the three latest months, the rest under Show … more months. Tap a month to open it.</p>
         </details>
         <details><summary>Savings</summary>
-          <p>Saving is an ordinary cost in the category Savings: ＋ Add → Cost → Recurring, e.g. *Buffer 2 000 kr*. It reduces After bills and counts in Saved this month.</p>
+          <p>Saving is an ordinary cost in the category Savings: ＋ Add → Cost → Recurring, e.g. *Buffer 2 000 kr*. It reduces After bills.</p>
         </details>
         <details><summary>Credit cards</summary>
           <p>Add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.</p>
@@ -286,7 +284,7 @@
         <details><summary>Backup and moving</summary>
           <p>Under Settings → General → Data: tap Save backup file now and then. To restore: Load backup file, check and tap Replace (Undo is available).</p>
           <p>The file is always locked with your code (Show, Copy, New code). Save the code in your password manager – you need it on a new phone. If you read a file with another code, the app asks for that code and then uses it.</p>
-          <p>Under More options: Export CSV and Delete all data.</p>
+          <p>Under More options: Delete all data.</p>
         </details>
         <details><summary>Why your data is safe here</summary>
           <p>No server to hack. Your data is only on your phone.</p>

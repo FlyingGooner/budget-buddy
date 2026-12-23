@@ -97,8 +97,8 @@ function renderMonth() {
   const outBox = month <= activeMonth() ? el('button', { type: 'button', class: 'sum-out' + (outLeft ? '' : ' empty'),
     'aria-label': outLeft ? `Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${nextPay}. Ändra` : `Fyll i utfall: kvar på kontot dagen före ${nextPay}`,
     on: { click: stop(() => openLeftDialog()) } },
-    // Liten knapp i samma rad som beloppet: "Utfall +3 744 kr", eller "✎ Utfall" innan det är ifyllt (2026-12-23).
-    el('span', { class: 'sum-out-l', text: outLeft ? 'Utfall' : '✎ Utfall' }),
+    // Liten knapp i samma rad som beloppet: "Utfall +3 744 kr", eller bara "Utfall" innan det är ifyllt (2026-12-23; ingen penna).
+    el('span', { class: 'sum-out-l', text: 'Utfall' }),
     outLeft ? el('span', { class: 'sum-out-n ' + (signedLeft(outLeft) < 0 ? 'neg' : ''), text: kr(signedLeft(outLeft), true) }) : null) : null;
   fill($('summary'), fold('kvar', [
     el('h2', { text: leftWord }),
@@ -115,10 +115,7 @@ function renderMonth() {
   const emptyMsg = (text, label, type) => el('p', { class: 'empty-line muted' }, text + ' ',
     el('button', { type: 'button', class: 'link', text: label, on: { click: () => focusAdd(type) } }));
 
-  const fromPay = t.savings - (t.pre || 0) - (t.extra || 0);   // sparande som dras från nettolönen
   const costs = t.costs;      // allt som lämnar lönekontot, sparande från lönen inräknat
-  const pctSaved = t.income + (t.pre || 0) ? Math.round((t.savings / (t.income + (t.pre || 0))) * 100) : 0;
-  const savedParts = [fromPay ? `${kr(fromPay)} från lönen` : null, t.pre ? `${kr(t.pre)} före lön` : null, t.extra ? `${kr(t.extra)} utöver` : null].filter(Boolean);
   // 2026-11-21: inkomster och kostnader i samma kort, två rader som fälls ut var för sig.
   fill($('income-card'), fold('inc',
     el('h2', { class: 'split' }, el('span', {}, 'Inkomster ', el('small', { class: 'netto', text: '(netto)' })), el('span', { text: kr(t.income) })),
@@ -128,10 +125,7 @@ function renderMonth() {
     el('h2', { class: 'split' }, el('span', { text: 'Kostnader' }),
       el('span', { text: kr(costs) })),   // hopfällt: bara summan (2026-11-21)
     expense.length ? expenseGroups(expense)
-      : emptyMsg('Inga kostnader den här månaden.', 'Lägg till', 'expense')),
-    // 2026-12-23: Efter räkningar står bara överst. Sparat i månaden = allt sparande: från lönen, före lön och utöver.
-    t.savings ? el('div', { class: 'ie-sum' },
-       el('p', { class: 'ie-sav muted' }, `Sparat i månaden: ${kr(t.savings)} (${pctSaved} %)` + (savedParts.length > 1 ? ` – ${savedParts.join(', ')}` : ''))) : null);
+      : emptyMsg('Inga kostnader den här månaden.', 'Lägg till', 'expense')));   // 2026-12-23 runda 4: raden Sparat i månaden borttagen (sparandet syns som kategorin Sparande)
   $('expense-card').hidden = true;
 }
 

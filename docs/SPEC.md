@@ -240,3 +240,8 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 - Flik Historik (views/history.js): 3/6/12 mån (förval 6, sparas inte) fram till aktuell period; tomma månader före budgeten visas inte.
 - Linjediagram (SVG, en y-axel i kr): Efter räkningar, Kostnader, Inkomster; Utfall som punkter. Validerad kategorisk palett ljus/mörk. Hårkors + ruta vid tryck/hover/piltangenter.
 - Tabell med samma tal (tillgänglighet), nyaste överst; tryck på månaden öppnar den under Månad.
+
+### Förenklat 2026-12-23, runda 4 (borttaget)
+- Pennan (✎) vid Utfall – knappen heter bara Utfall.
+- Raden Sparat i månaden (sparandet syns som kategorin Sparande och i stapeln).
+- Exportera CSV (csv.js borttagen; backup-filen finns kvar).
