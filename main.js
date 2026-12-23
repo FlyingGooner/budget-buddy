@@ -225,6 +225,11 @@ document.addEventListener('click', (e) => { if (e.target.matches?.('input[type=f
 // omritning – och aldrig med "minska rörelse". Knappar i rubriken (summary) sköter sig själva.
 const motionOk = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
 const D_MS = 280, D_EASE = 'cubic-bezier(.2, 0, 0, 1)';
+// 2026-12-23: motion.js gled raderna en gång till när open ändrades (dubbel animering vid stängning). Rubriker vi
+// animerar själva får data-m3="none" redan vid pointerdown/keydown, så att motion.js hoppar över klicket.
+const markOwn = (e) => { const s = e.target.closest && e.target.closest('main details > summary'); if (s && motionOk()) s.parentElement.dataset.m3 = 'none'; };
+addEventListener('pointerdown', markOwn, true);
+addEventListener('keydown', markOwn, true);
 document.addEventListener('click', (ev) => {
   const sum = ev.target.closest && ev.target.closest('summary'), d = sum && sum.parentElement;
   if (!(d instanceof HTMLDetailsElement) || sum !== d.firstElementChild || !d.closest('main')) return;

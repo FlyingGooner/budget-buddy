@@ -95,11 +95,13 @@ function renderMonth() {
   // fylla i eller ändra (innevarande och tidigare månader).
   const nextPay = payDay() > 1 ? monthName(addMonths(month, 1)) + 'lönen' : 'nästa lön';
   const outBox = month <= activeMonth() ? el('button', { type: 'button', class: 'sum-out' + (outLeft ? '' : ' empty'),
-    'aria-label': outLeft ? `Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${nextPay}. Ändra` : `Fyll i utfall: kvar på kontot dagen före ${nextPay}`,
+    'aria-label': outLeft ? `Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före ${nextPay}${t.left > 0 ? ` (${Math.round((signedLeft(outLeft) / t.left) * 100)} % av efter räkningar)` : ''}. Ändra` : `Fyll i utfall: kvar på kontot dagen före ${nextPay}`,
     on: { click: stop(() => openLeftDialog()) } },
     // Liten knapp i samma rad som beloppet: "Utfall +3 744 kr", eller bara "Utfall" innan det är ifyllt (2026-12-23; ingen penna).
     el('span', { class: 'sum-out-l', text: 'Utfall' }),
-    outLeft ? el('span', { class: 'sum-out-n ' + (signedLeft(outLeft) < 0 ? 'neg' : ''), text: kr(signedLeft(outLeft), true) }) : null) : null;
+    outLeft ? el('span', { class: 'sum-out-n ' + (signedLeft(outLeft) < 0 ? 'neg' : ''), text: kr(signedLeft(outLeft), true) }) : null,
+    // 2026-12-23 (önskemål): utfallet i procent av Efter räkningar – hur stor del av det planerade som blev kvar.
+    outLeft && t.left > 0 ? el('span', { class: 'sum-out-p', text: `${Math.round((signedLeft(outLeft) / t.left) * 100)} %` }) : null) : null;
   fill($('summary'), fold('kvar', [
     el('h2', { text: leftWord }),
     el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) }), outBox),

@@ -218,6 +218,7 @@ T.test('Utfall (2026-12-23): fylls i och visas i månaden, följer inte med till
   $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
   await T.until(() => /\+5\s000\skr/.test(document.querySelector('#summary .sum-out-n').textContent), $id('summary').textContent);
   T.ok(document.querySelector('#summary .big-row .big + .sum-out'), 'Utfall till höger om beloppet');
+  T.ok(/^-?\d+ %$/.test(document.querySelector('#summary .sum-out-p')?.textContent || ''), 'procent av efter räkningar');
   T.eq(monthTotals(data, next).income, inc0, 'räknas inte in i nästa månad');
   setMonth(next); await T.wait();
   T.eq(document.querySelectorAll('#summary .prev-left').length, 0, 'ingen Kvar från-rad');

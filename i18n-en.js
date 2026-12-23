@@ -326,6 +326,8 @@ I18N.add({
   [/^Kvar från (\S+):$/, (g, tr) => `Left over from ${tr(g[1])}:`],
   [/^Vad blev kvar i (\S+)\?$/, (g, tr) => `What was left in ${tr(g[1])}?`],
   [/^Kvar på kontot \((.+)\)$/, 'Left in the account ($1)'],
+  [/^Utfall: (.+) kvar dagen före nästa lön \((\d+|-\d+) % av efter räkningar\)\. Ändra$/, 'Outcome: $1 left the day before the next payday ($2 % of after bills). Change'],
+  [/^Utfall: (.+) kvar dagen före (\S+)lönen \((\d+|-\d+) % av efter räkningar\)\. Ändra$/, (g, tr) => `Outcome: ${g[1]} left the day before the ${tr(g[2])} salary (${g[3]} % of after bills). Change`],
   [/^Utfall: (.+) kvar dagen före nästa lön\. Ändra$/, 'Outcome: $1 left the day before the next payday. Change'],
   [/^Utfall: (.+) kvar dagen före (\S+)lönen\. Ändra$/, (g, tr) => `Outcome: ${g[1]} left the day before the ${tr(g[2])} salary. Change`],
   [/^Fyll i utfall: kvar på kontot dagen före nästa lön$/, 'Enter outcome: left in the account the day before the next payday'],
