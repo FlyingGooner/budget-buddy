@@ -73,7 +73,7 @@ function renderHistory() {
 function renderHistChart(rows) {
   const host = $('hist-chart');
   const W = Math.max(280, Math.round(host.clientWidth || 340) - 28), H = 210;
-  const padL = 40, padR = 10, padT = 12, padB = 26;
+  const padL = 40, padR = 18, padT = 12, padB = 26;   // padR 18: sista månaden (Dec) klipptes
   const vals = rows.flatMap((r) => HIST_SERIES.map((s) => r[s.key]).filter((v) => v != null));
   let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
   if (hi === lo) hi = lo + 100000;

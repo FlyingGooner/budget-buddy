@@ -18,7 +18,8 @@ function endSel() { if (!sel) return; sel = null; layerClosed('sel'); renderMont
 // grouped = raden står under sin kategori: kategorin upprepas inte i underraden (2026-12-23, polering).
 function monthRow(r, grouped = false) {
   const li = el('li', { class: 'row' }), on = sel && sel.has(selKey(r));
-  const sub = grouped ? (hasPeople() ? personName(r.person) : '') : subLine(r);
+  // 2026-12-23 (polering): Gemensamt är förval och upprepas inte på varje rad – bara en person skrivs ut.
+  const sub = grouped ? (hasPeople() && r.person ? personName(r.person) : '') : subLine(r);
   li.append(el('button', { type: 'button', class: 'row-main' + (on ? ' picked' : ''),
     'aria-label': sel ? `${r.name}, ${kr(r.amount)}` : `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
     ...(sel ? { 'aria-pressed': on ? 'true' : 'false' } : {}),
@@ -86,6 +87,7 @@ function renderMonth() {
   const base = Math.max(t.income, t.costs, 1);
   const seg = (cls, v, label) => { const x = el('span', { class: 'seg ' + cls, title: label }); x.style.width = Math.max(0, (v / base) * 100) + '%'; return x; };
   const leftWord = 'Efter räkningar';
+  shownLeft = t.left;   // för uppräkningen vid månadsbyte (changeMonth)
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
   // 2026-12-23 (önskemål): det som blev kvar fylls i och visas i månaden själv och följer inte med till nästa
   // (raden Kvar från … överst borttagen). Sparas som förut under nästa månad (LEFT_NAME), som inte räknar in den.
@@ -202,7 +204,7 @@ function expenseGroups(expense) {
   const allOpen = [...groups.keys()].every((id) => openCats.has(id));
   const toggleAll = groups.size > 1 ? el('button', { type: 'button', class: 'link show-all', text: allOpen ? 'Fäll ihop kategorierna' : 'Visa alla kostnader',
     on: { click: () => { for (const id of groups.keys()) { if (allOpen) openCats.delete(id); else openCats.add(id); } renderMonth(); } } }) : null;
-  return el('div', { class: 'cat-groups' }, toggleAll, [...groups].map(([id, rs]) => [id, rs, rs.reduce((a, r) => a + r.amount, 0)])
+  return el('div', { class: 'cat-groups' }, [...groups].map(([id, rs]) => [id, rs, rs.reduce((a, r) => a + r.amount, 0)])
     .sort((a, b) => b[2] - a[2]).map(([id, rs, sum]) => {
       const bar = el('span', { class: 'cg-bar' }); bar.style.width = Math.max(2, Math.round((sum / total) * 100)) + '%';
       const d = el('details', { class: 'cat-group', open: openCats.has(id) },
@@ -211,9 +213,11 @@ function expenseGroups(expense) {
           el('span', { class: 'cg-sum', text: kr(sum) }),
           el('span', { class: 'cg-track', 'aria-hidden': 'true' }, bar)),
         el('ul', { class: 'list' }, rs.map((r) => monthRow(r, true))));
-      d.addEventListener('toggle', () => { if (d.open) openCats.add(id); else openCats.delete(id); });
+      d.addEventListener('toggle', () => { if (d.open) openCats.add(id); else openCats.delete(id);
+        // 2026-12-23: texten följer med när kategorierna fälls ut en och en
+        if (toggleAll) toggleAll.textContent = [...groups.keys()].every((k) => openCats.has(k)) ? 'Fäll ihop kategorierna' : 'Visa alla kostnader'; });
       return d;
-    }));
+    }), toggleAll);   // Visa alla / Fäll ihop sist, som Visa fler i Historik (2026-12-23)
 }
 
 // Per person: income, costs and left for each person + "Gemensamt" (only when people are used).
@@ -225,7 +229,7 @@ function perPerson(rows) {
   if (!lines.length) return null;
   return el('table', { class: 'per-person' },
     el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Person' }), el('th', { scope: 'col', text: 'In' }),
-      el('th', { scope: 'col', text: 'Ut' }), el('th', { scope: 'col', text: 'Efter räkningar' }))),   // planerat per person (2026-11-21)
+      el('th', { scope: 'col', text: 'Ut' }), el('th', { scope: 'col', text: 'Kvar' }))),   // planerat per person (2026-11-21); Kvar (2026-12-23) – bröts på två rader
     el('tbody', {}, lines.map((g) => el('tr', {}, el('th', { scope: 'row', text: g.name }),
       el('td', { text: kr(g.income) }), el('td', { text: kr(g.expense) }),
       el('td', { class: g.left < 0 ? 'neg' : '', text: kr(g.left, true) })))),
@@ -244,12 +248,28 @@ function sharedSplit(lines) {
 
 
 function changeMonth(n) {
+  const from = shownLeft, oldSegs = [...document.querySelectorAll('#summary .segbar .seg')].map((s) => s.style.width);
   setMonth(addMonths(month, n));
-  // 2026-12-23 (polering): korten glider in från det håll man bläddrar åt.
-  if (typeof motionOk === 'function' && motionOk())
-    for (const id of ['summary', 'income-card']) $(id).animate([{ opacity: 0, transform: `translateX(${n > 0 ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }],
-      { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+  if (!(typeof motionOk === 'function' && motionOk())) return;
+  // 2026-12-23 (polering): bara listkortet glider in från det håll man bläddrar åt; i översikten räknas beloppet
+  // mjukt till det nya och stapeln glider till sina nya delar (förut hoppade allt).
+  $('income-card').animate([{ opacity: 0, transform: `translateX(${n > 0 ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+  document.querySelectorAll('#summary .segbar .seg').forEach((s, i) => {
+    if (oldSegs[i] != null && oldSegs[i] !== s.style.width) s.animate([{ width: oldSegs[i] }, { width: s.style.width }], { duration: 420, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+  });
+  const big = document.querySelector('#summary .big'), to = shownLeft;
+  if (!big || from == null || from === to) return;
+  const t0 = performance.now(), D = 420, ease = (p) => 1 - Math.pow(1 - p, 3);
+  const step = (now) => {
+    if (!big.isConnected) return;
+    const p = Math.min(1, (now - t0) / D), v = Math.round((from + (to - from) * ease(p)) / 100) * 100;
+    big.textContent = kr(p < 1 ? v : to, true);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
+let shownLeft = null;
 function setMonth(m) { if (sel) endSel(); month = m; renderMonth(); }
 $('sel-cancel').addEventListener('click', endSel);
 $('sel-delete').addEventListener('click', () => {

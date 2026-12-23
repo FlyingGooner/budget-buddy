@@ -892,3 +892,59 @@ button.prev-left { width: 100%; border: 0; border-bottom: 1px solid var(--outlin
 .sum-out-p::before { margin: 0 4px; }
 .sum-out-n { grid-column: 1 / -1; grid-row: 2; line-height: 1.25; }
 .sum-out.empty { padding: 8px 14px; border-radius: var(--r-full); }
+
+/* ===== Polering 2026-12-23 (10 rundor) ===== */
+/* 1. En och samma ritade pil överallt (förut textsymbolerna › ▸ ▶): höger när stängd, ned när öppen. */
+.sect > summary::after, .cat-group > summary::after, .fold > summary::after,
+.set-group-wrap > summary::before, .set-sec > summary::before, .data-more > summary::before, #row-dialog .rd-mer > summary::before {
+  content: '' !important; display: inline-block; flex: none; width: 7px; height: 7px; font-size: 0;
+  border: solid var(--on-surface-variant); border-width: 0 2px 2px 0; border-radius: 1px;
+  transform: rotate(-45deg); transition: transform .28s cubic-bezier(.2, 0, 0, 1); }
+.sect[open] > summary::after, .cat-group[open] > summary::after, .fold[open] > summary::after,
+.set-group-wrap[open] > summary::before, .set-sec[open] > summary::before, .data-more[open] > summary::before, #row-dialog .rd-mer[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+.cat-group > summary::after { justify-self: center; }
+.fold > summary::after { top: 8px; right: 4px; }
+#row-dialog .rd-mer > summary { display: flex; align-items: center; gap: 10px; list-style: none; }
+#row-dialog .rd-mer > summary::-webkit-details-marker { display: none; }
+#row-dialog .rd-mer > summary::before { border-color: var(--primary); }
+
+/* 3. Rubrikerna Inkomster och Kostnader: vanlig text, inte versaler. */
+#income-card h2.split { text-transform: none; letter-spacing: 0; font-size: 1.0625rem; font-weight: 600; color: var(--on-surface); padding-bottom: 4px; }
+#income-card h2.split .netto { font-size: .8125rem; font-weight: 400; color: var(--on-surface-variant); }
+
+/* 4. Visa alla kostnader sist, centrerad (som Visa fler i Historik). */
+.show-all { display: block; margin: 6px auto 0; padding: 8px 12px; min-height: 40px; font-size: .875rem; font-weight: 600; }
+
+/* 6. Tabellen per person: samma rubrikstil som Historik, Kvar på en rad. */
+.per-person thead th { font-size: .6875rem; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.per-person tbody th { font-weight: 600; }
+.per-person tbody tr:last-child > * { border-bottom: 0; }
+
+/* 7. Historik: 3/6/12 över hela bredden, perioden under. */
+.hist-head { flex-direction: column; align-items: stretch; gap: 8px; }
+.hist-head .seg-ctl { display: grid; grid-template-columns: repeat(3, 1fr); }
+.hist-head #hist-sub { text-align: center; }
+.seg-btn { min-height: 40px; }
+
+/* 8. Stapeln: en hårfin glipa mellan delarna (2px yta). */
+#summary .segbar { gap: 2px; }
+#summary .big { font-variant-numeric: tabular-nums; }
+
+/* 9. Belopp i rutorna: större, lugna siffror; fältet får en mjuk ring när man skriver. */
+dialog input[inputmode="decimal"], .add-form input[inputmode="decimal"] { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .01em; min-height: 52px; }
+dialog .field input, dialog .field select { transition: box-shadow .18s ease, background-color .18s ease; }
+dialog .field input:focus, dialog .field select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--primary); }
+dialog input[type="checkbox"] { accent-color: var(--primary); width: 20px; height: 20px; }
+dialog .field > span { font-weight: 500; }
+
+/* 10. Finputs: fokusring följer rundningen, mjukare tryck på kort och knappar, ingen blå tap-ruta. */
+:focus-visible { outline-offset: 3px; border-radius: inherit; }
+button, summary, a { -webkit-tap-highlight-color: transparent; }
+.btn { transition: transform .15s ease, filter .15s ease, background-color .2s ease; }
+.btn:active { transform: scale(.98); }
+.btn.filled:active, .btn.primary:active { filter: brightness(1.08); }
+.cat-group > summary, .fold > summary { border-radius: var(--r-sm); transition: background-color .15s ease; }
+.cat-group > summary:active { background: color-mix(in srgb, var(--on-surface) 5%, transparent); }
+.sum-out:focus-visible, .seg-btn:focus-visible { outline-offset: 2px; }
+.seg-btn:active { transform: scale(.97); }
+.seg-btn { transition: background-color .22s cubic-bezier(.2, 0, 0, 1), color .22s, transform .15s; }
