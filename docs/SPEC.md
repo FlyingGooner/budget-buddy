@@ -86,8 +86,8 @@ Visar aktuell månad. Runda ◀ ▶-knappar och svep var som helst på skärmen 
 ### Prognos (2026-11-23)
 "Kvar vid stängning ≈" i Månad och kolumnen Kvar (prognos) i Översikt: efter räkningar minus rörliga utgifter (planerat kvar − faktiskt kvar i stängda månader). Är samma månad förra året stängd används dess rörliga; annars snittet av de 3 senaste stängda månaderna (`forecast()` i `store.js`). Ingen säsongsprocent och ingen inflationsuppräkning – räkningarna uppdateras för hand.
 
-### Kreditkort (2026-11-23)
-En återkommande kostnad kan markeras som kreditkortsfaktura (`card`, kryssruta i Ny kostnad och under Mer). Kostnadskategorin **Kreditkort** (id `card`, standard sedan 0.12.189, `settings.catsV` = 3) väljs automatiskt när rutan kryssas i; äldre kortposter i Övrigt flyttas dit en gång. Stäng månad visar en rad per sådan post som gäller månaden som stängs: "Fakturan du betalat i <månaden>" (2026-12-23, tidigare nästa månads faktura – samma lagring, ingen migrering). Ifyllt belopp sparas som justering i samma månad (✎); tomt = uppskattningen gäller. Raden Planerat uppdateras medan fakturan skrivs. Uppskattning (`cardEstimate()`): fakturan samma månad året innan gånger snittökningen (ifyllda fakturor de 12 senaste månaderna delat med samma månader året innan, begränsad till 0,5–2) – så följer säsong och inflation med. Saknas fakturan året innan: snittet av de 3 senaste fakturorna; inga fakturor alls: ordinarie belopp. Med lön den 25:e: fakturan som dras mellan 25 nov och 24 dec fylls i när december stängs.
+### Kreditkort (2026-11-23, borttaget 2026-12-23)
+Kreditkortsfunktionen (kryssruta, fakturor vid stängning, uppskattning) är borttagen på användarens begäran: för komplicerad. En kreditkortsfaktura är en vanlig kostnad; kategorin **Kreditkort** (id `card`) finns kvar. Äldre data och backuper med `card: true` läses in som vanliga kostnader; har posten 0 kr som ordinarie belopp blir den senast ifyllda fakturan (justeringen) det ordinarie beloppet. Ifyllda fakturor ligger kvar som justeringar (✎).
 
 ### Sparande
 Kostnadskategorin **Sparande** (id `savings`, standard sedan v0.5.0) är pengar som flyttas till sparande. Den räknas som kostnad (lämnar kontot, minskar Kvar) men visas separat: "Varav sparande" i Kvar-kortet och sparkvot/sparat i Statistik. Äldre sparade kategorilistor får den en gång (`settings.catsV` = 2); tas den bort kommer den inte tillbaka.
@@ -252,7 +252,7 @@ Bockade punkter täcks av automatiska tester (`tools/test.ps1`). Obockade kräve
 - [ ] Fungerar offline.
 - [ ] Ljust och mörkt tema.
 - [ ] Layout fungerar på 390 px (mobil). Surfplatta och dator är inte krav (beslut 2026-11-09).
-- [x] Kreditkort: uppskattning från samma månad året innan × ökningen, annars snitt av 3; ifylld faktura vid stängning blir den stängda månadens belopp. *(test: kreditkort: uppskattning, backup och kategorin Kreditkort)*
+- [x] Kreditkort (borttaget 2026-12-23): äldre kortposter blir vanliga kostnader. *(test: kreditkort borttaget: kortposter blir vanliga kostnader, kategorin Kreditkort)*
 - [ ] Sparkonto: saldo för två månader visar förändring och summa; nytt saldo samma månad ersätter det gamla; ta bort konto går att ångra.
 - [ ] `granskning` utan anmärkning.
 

@@ -7,7 +7,6 @@ function markers(r) {
 function rowLabel(r) {
   const bits = [r.kind === 'rec' ? 'återkommande' : r.kind === 'carry' ? 'från stängningen av förra månaden' : 'avvikelse'];
   if (r.adjusted) bits.push('justerad denna månad');
-  if (r.est) bits.push('uppskattad faktura');
   return bits.join(', ');
 }
 
@@ -15,8 +14,8 @@ function monthRow(r) {
   const li = el('li', { class: 'row' });
   li.append(el('button', { type: 'button', class: 'row-main', 'aria-label': `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
     on: { click: () => (r.kind === 'carry' ? setMonth(addMonths(month, -1)) : r.kind === 'acc' ? openAccDialog(data.accounts.find((a) => a.id === r.id)) : openRowDialog(r)) } },
-    el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: r.est ? subLine(r, 'uppskattad') : subLine(r) })),
-    el('span', { class: 'amount', text: (r.est ? '≈ ' : '') + kr(r.amount) }), markers(r)));   // 2026-11-23: ≈ = uppskattad kortfaktura
+    el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: subLine(r) })),
+    el('span', { class: 'amount', text: kr(r.amount) }), markers(r)));
   return li;
 }
 
@@ -283,36 +282,8 @@ function openCloseDialog() {
   $('cd-ok-close').textContent = t.closed ? 'Spara' : 'Stäng månaden';   // 2026-11-23: stängd månad = rätta beloppet
   $('cd-carry-label').textContent = `Pengarna ligger kvar och följer med till ${monthLabel(addMonths(month, 1)).toLowerCase()}`;
   $('cd-carry').checked = t.closed ? data.carry.includes(month) : true;
-  // Kreditkort (2026-12-23): fakturan som betalats under månaden som stängs fylls i och blir månadens belopp för posten
-  // (som alla andra kostnader). Tidigare (2026-11-23) frågades efter nästa månads faktura.
-  const cards = data.recurring.filter((r) => r.card && applies(r, month));
-  const plannedNow = () => {   // planerat med de fakturor som står i fälten just nu
-    const tmp = JSON.parse(JSON.stringify(data));
-    for (const inp of $('cd-cards').querySelectorAll('input[data-card]')) {
-      const v = inp.value.trim(), amt = v ? parseKr(v) : null;
-      if (v && amt == null) continue;
-      if (amt != null) (tmp.adjustments[month] ||= {})[inp.dataset.card] = amt;
-      else if (tmp.adjustments[month]) delete tmp.adjustments[month][inp.dataset.card];
-    }
-    return totals(rowsForMonth(tmp, month)).left;
-  };
-  const sub = () => `Sista vardagen före lönen. Planerat ${kr(cards.length ? plannedNow() : t.closed ? t.planned : t.left, true)} – skillnaden blir månadens konsumtion.`
+  $('cd-sub').textContent = `Sista vardagen före lönen. Planerat ${kr(t.closed ? t.planned : t.left, true)} – skillnaden blir månadens konsumtion.`
     + (data.settings.payday > 1 ? '' : ' Lön en annan dag än den 1:a? Välj Lönedag under Inställningar.');
-  fill($('cd-cards'), cards.length ? [el('p', { class: 'cd-acc-h' }, el('span', { text: 'Kreditkort' }), el('small', { class: 'muted', text: `Fakturan du betalat i ${monthLabel(month).toLowerCase()}` })),
-    el('ul', { class: 'cd-accs' }, cards.map((r) => {
-      const adj = data.adjustments[month]?.[r.id];
-      const inp = el('input', { inputmode: 'decimal', autocomplete: 'off', 'data-card': r.id, 'aria-label': `Faktura ${r.name}` });
-      inp.value = adj != null ? krInput(adj) : '';
-      inp.placeholder = krInput(cardEstimate(data, r, month));   // tomt fält = uppskattningen
-      inp.addEventListener('input', () => { $('cd-sub').textContent = sub(); });
-      return el('li', {}, el('label', { class: 'cd-acc' }, el('span', { class: 'cd-acc-name' }, el('span', { text: r.name }),
-        el('small', { class: 'muted', text: adj != null ? 'ifylld' : (() => {   // förra fakturan bredvid uppskattningen
-          const prev = data.adjustments[addMonths(month, -1)]?.[r.id];
-          return `uppskattat ${kr(cardEstimate(data, r, month))}` + (prev != null ? ` · förra ${kr(prev)}` : '');
-        })() })),
-        el('span', { class: 'cd-acc-in' }, el('span', { class: 'cd-in-col' }, inp), el('small', { class: 'muted', text: unit() }))));
-    }))] : null);
-  $('cd-sub').textContent = sub();
   // Sparkonton (2026-11-17): fyll i saldona samtidigt – förifyllt med beräknat/senaste saldo, t.ex. efter en extra överföring.
   // 2026-11-18: en rad per konto – namn och var siffran kommer ifrån till vänster, saldot till höger.
   fill($('cd-accounts'), data.accounts.length ? [el('p', { class: 'cd-acc-h' }, el('span', { text: 'Sparkonton' }), el('small', { class: 'muted', text: 'Skriv in värdet från banken' })),
@@ -342,14 +313,6 @@ $('cd-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const raw = $('cd-amount').value.trim(), neg = /^[-−]/.test(raw), ore = parseKr(neg ? raw.slice(1) : raw);
   if (ore == null) { $('cd-error').textContent = 'Skriv beloppet, t.ex. 3 250 eller -500.'; return; }
-  const bills = [];
-  for (const inp of $('cd-cards').querySelectorAll('input[data-card]')) {
-    const v = inp.value.trim();
-    if (!v) { bills.push([inp.dataset.card, null]); continue; }   // 2026-11-23: tomt = ingen ifylld faktura (uppskattningen gäller)
-    const amt = parseKr(v);
-    if (amt == null) { $('cd-error').textContent = 'Skriv fakturans belopp, t.ex. 4 250 eller 0.'; return; }
-    bills.push([inp.dataset.card, amt]);
-  }
   const bals = [];   // 2026-11-23: allt kontrolleras först – ett fel ändrar ingenting
   for (const inp of $('cd-accounts').querySelectorAll('input[data-acc]')) {
     const v = inp.value.trim();
@@ -360,10 +323,6 @@ $('cd-form').addEventListener('submit', (e) => {
   }
   const before = JSON.stringify(data);   // 2026-11-23: för Ångra
   for (const [id, amt] of bals) { const a = data.accounts.find((x) => x.id === id); if (a) a.balances[month] = amt; }
-  for (const [id, amt] of bills) {
-    if (amt != null) (data.adjustments[month] ||= {})[id] = amt;   // 2026-12-23: månaden som stängs
-    else if (data.adjustments[month]) { delete data.adjustments[month][id]; if (!Object.keys(data.adjustments[month]).length) delete data.adjustments[month]; }
-  }
   const closing = month, wasActive = month === activeMonth();
   data.closed[month] = neg ? -ore : ore;
   data.carry = data.carry.filter((x) => x !== month).concat($('cd-carry').checked ? [month] : []);
@@ -376,12 +335,7 @@ $('cd-form').addEventListener('submit', (e) => {
 });
 $('cd-reopen').addEventListener('click', () => {
   $('close-dialog').close();
-  // 2026-11-23: kortfakturorna som fylldes i vid stängningen (nästa månad) tas bort också – annars fastnar de. Ångra tar tillbaka allt.
-  withUndo(`${monthLabel(month)} är öppen igen`, () => {
-    delete data.closed[month];
-    const nm = addMonths(month, 1), adj = data.adjustments[nm];
-    if (adj) { for (const r of data.recurring) if (r.card) delete adj[r.id]; if (!Object.keys(adj).length) delete data.adjustments[nm]; }
-  });
+  withUndo(`${monthLabel(month)} är öppen igen`, () => { delete data.closed[month]; });
 });
 
 // Största kategorierna som små rader under rubriken (syns även hopfällt).
@@ -524,7 +478,6 @@ function openRowDialog(r) {
   const isNew = !r, isOne = isNew || r.kind === 'one';
   $('rd-title').textContent = isNew ? 'Ny avvikelse' : r.name;
   $('rd-sub').textContent = isNew ? `Gäller bara ${monthLabel(month).toLowerCase()}.`
-    : r.kind === 'rec' && r.est ? `Uppskattad faktura för ${monthLabel(month).toLowerCase()}. Den riktiga fyller du i när månaden stängs.`
     : r.kind === 'rec' ? `Belopp för ${monthLabel(month).toLowerCase()}${r.type === 'income' && r.category === 'salary' && payNote() ? ` (${payNote().replace('lön', 'lönen')})` : ''}. Ordinarie ${kr(r.base)}.` : `Avvikelse i ${monthLabel(month).toLowerCase()}.`;
   $('rd-oneoff-fields').hidden = !isOne;
   $('rd-name').value = isOne && !isNew ? r.name : '';
@@ -535,7 +488,6 @@ function openRowDialog(r) {
   $('rd-delete').hidden = isNew;
   $('rd-delete').textContent = r && r.kind === 'rec' ? 'Ta bort posten' : 'Ta bort';
   $('rd-reset').hidden = isNew || r.kind !== 'rec' || !r.adjusted;
-  $('rd-reset').textContent = r && r.kind === 'rec' && data.recurring.find((x) => x.id === r.id)?.card ? 'Använd uppskattningen' : 'Återställ till ordinarie';   // 2026-11-23
   // En ruta per post (2026-11-18): det som gäller alla månader ligger hopfällt under beloppet.
   const rec = r && r.kind === 'rec' ? data.recurring.find((x) => x.id === r.id) : null;
   $('rd-all').hidden = !rec; $('rd-mer').open = false;
@@ -548,7 +500,6 @@ function openRowDialog(r) {
     fillPersonSelect($('f-person'), rec.person);
     $('f-start').value = rec.start;
     $('f-end').value = rec.end || '';
-    $('f-card').checked = rec.card === true; $('f-card-wrap').hidden = rec.type === 'income';
   }
   $('rd-amount').dataset.orig = $('rd-amount').value;
   $('rd-skip').hidden = isNew || r.kind !== 'rec' || (r.adjusted && r.amount === 0);
@@ -578,7 +529,6 @@ $('add-dialog').addEventListener('click', (e) => {
   }
   setTimeout(() => (kind === 'oneoff' ? openRowDialog(null) : kind === 'account' ? openAccPick() : focusAdd(kind)), 0);
 });
-$('f-card').addEventListener('change', () => { if ($('f-card').checked && [...$('f-cat').options].some((o) => o.value === CARD_CAT)) $('f-cat').value = CARD_CAT; });
 $('rd-type').addEventListener('change', () => fillCategorySelect($('rd-cat'), null, $('rd-type').value));
 $('rd-cancel').addEventListener('click', () => $('row-dialog').close());
 
@@ -596,7 +546,7 @@ $('rd-form').addEventListener('submit', (e) => {
       : !isMonth(start) ? 'Välj från vilken månad.' : end && (!isMonth(end) || end < start) ? 'Till-månaden måste vara efter från-månaden.' : '';
     if (err) { $('rd-mer').open = true; $('rd-error').textContent = err; return; }
     if (rec) item = { ...rec, name, amount: base, every: rec.type === 'income' ? 1 : Number($('f-every').value), start, end,
-      category: $('f-cat').value, person: personValue($('f-person')), card: rec.type === 'expense' && $('f-card').checked };
+      category: $('f-cat').value, person: personValue($('f-person')) };
   }
   if (!r || r.kind === 'one') {
     const name = cleanName($('rd-name').value);
@@ -609,8 +559,7 @@ $('rd-form').addEventListener('submit', (e) => {
       data.recurring = data.recurring.map((x) => (x.id === item.id ? item : x));
       // Månadens belopp: oförändrat fält följer ordinarie (eller behåller en tidigare avvikelse); ändrat = avvikelse.
       const changed = $('rd-amount').value !== $('rd-amount').dataset.orig;
-      // 2026-11-23: kortpost – ett ifyllt belopp är alltid fakturan (även 0 = ordinarie), aldrig "tillbaka till uppskattningen".
-      if (changed ? amount === item.amount && !item.card : !r.adjusted) clearAdjustment(r.id);
+      if (changed ? amount === item.amount : !r.adjusted) clearAdjustment(r.id);
       else if (changed) (data.adjustments[month] ||= {})[r.id] = amount;
     }
   }

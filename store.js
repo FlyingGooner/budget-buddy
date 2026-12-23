@@ -230,9 +230,15 @@ function loadData(d) {
       if (!name) continue;
       const end = isMonth(r.end) && r.end >= r.start ? r.end : null;
       ids.add(r.id);
-      out.recurring.push({ id: r.id, name, type: r.type, amount: r.amount, category: cat(r.category, r.type), person: person(r.person),
+      // 2026-12-23: kreditkortsfunktionen borttagen – kortposter blir vanliga kostnader. Utan ordinarie belopp (0)
+      // blir den senast ifyllda fakturan det ordinarie beloppet, så att kommande månader inte visar 0.
+      let amount = r.amount;
+      if (r.card === true && r.type === 'expense' && amount === 0 && isObj(d.adjustments)) {
+        const last = Object.keys(d.adjustments).filter((m) => isMonth(m) && isObj(d.adjustments[m]) && isAmount(d.adjustments[m][r.id])).sort().pop();
+        if (last) amount = d.adjustments[last][r.id];
+      }
+      out.recurring.push({ id: r.id, name, type: r.type, amount, category: cat(r.category, r.type), person: person(r.person),
         every: r.type === 'income' ? 1 : EVERY.includes(r.every) ? r.every : 1, start: r.start, end,
-        ...(r.type === 'expense' && r.card === true ? { card: true } : {}),   // 2026-11-23: kreditkortsfaktura, fylls i vid stängning
         ...srcOf(r, cat(r.category, r.type)) }); // income: always monthly; src: varifrån sparandet kommer (se SAVING_SRC)
     }
   }
@@ -407,7 +413,7 @@ function packData(d) {
     return o;
   };
   if (d.recurring.length) out.recurring = d.recurring.map((r) => Object.assign(item(r),
-    r.every !== 1 ? { every: r.every } : {}, r.card ? { card: true } : {}, { start: r.start }, r.end ? { end: r.end } : {}));
+    r.every !== 1 ? { every: r.every } : {}, { start: r.start }, r.end ? { end: r.end } : {}));
   if (d.oneOffs.length) out.oneOffs = d.oneOffs.map((o) => ({ month: o.month, ...item(o) }));
   if (Object.keys(d.adjustments).length) out.adjustments = d.adjustments;
   if (Object.keys(d.closed || {}).length) out.closed = d.closed;
@@ -432,7 +438,7 @@ function unpackData(p) {
   return {
     version: Number.isInteger(p.version) ? p.version : 1,   // export utan version = före v5 – uppgraderas i loadData
     settings,
-    recurring: list(p.recurring).map((r) => ({ ...item(r), every: r.every ?? 1, card: r.card === true, start: r.start, end: r.end ?? null })),
+    recurring: list(p.recurring).map((r) => ({ ...item(r), every: r.every ?? 1, ...(r.card === true ? { card: true } : {}), start: r.start, end: r.end ?? null })),
     oneOffs: list(p.oneOffs).map((o) => ({ ...item(o), month: o.month })),
     adjustments: isObj(p.adjustments) ? p.adjustments : {},
     closed: isObj(p.closed) ? p.closed : {},
@@ -539,26 +545,6 @@ function applies(r, m) {
   return (monthIndex(m) - monthIndex(r.start)) % r.every === 0;
 }
 
-// Kreditkort (2026-11-23): uppskattad faktura för en månad utan ifylld faktura. Fakturan samma månad året innan
-// gånger snittökningen: summan av ifyllda fakturor de 12 månaderna före m delat med samma månader året innan
-// (begränsad till 0,5–2). Saknas fakturan året innan: snittet av de 3 senaste ifyllda. Inga fakturor: ordinarie belopp.
-// Bygger bara på ifyllda fakturor (adjustments), aldrig på andra uppskattningar.
-function cardEstimate(data, r, m) {
-  const bill = (x) => (data.adjustments[x] && Object.hasOwn(data.adjustments[x], r.id) ? data.adjustments[x][r.id] : null);
-  const ly = bill(addMonths(m, -12));
-  if (ly != null) {
-    let now = 0, before = 0;
-    for (let i = 1; i <= 12; i++) {
-      const x = addMonths(m, -i), a = bill(x), b = bill(addMonths(x, -12));
-      if (a != null && b != null && b > 0) { now += a; before += b; }
-    }
-    const f = before > 0 ? Math.min(2, Math.max(0.5, now / before)) : 1;
-    return Math.round(ly * f / 100) * 100;
-  }
-  const last = Object.keys(data.adjustments).filter((x) => x < m && bill(x) != null).sort().slice(-3);
-  return last.length ? Math.round(last.reduce((s, x) => s + bill(x), 0) / last.length / 100) * 100 : r.amount;
-}
-
 // All rows for a month: recurring (with any adjustment) + one-offs.
 function rowsForMonth(data, m) {
   const adj = data.adjustments[m] || {};
@@ -567,7 +553,7 @@ function rowsForMonth(data, m) {
     if (!applies(r, m)) continue;
     const adjusted = Object.hasOwn(adj, r.id);
     rows.push({ id: r.id, kind: 'rec', name: r.name, type: r.type, category: r.category, person: r.person, src: r.src || null,
-      amount: adjusted ? adj[r.id] : r.card ? cardEstimate(data, r, m) : r.amount, base: r.amount, adjusted, ...(r.card && !adjusted ? { est: true } : {}) });
+      amount: adjusted ? adj[r.id] : r.amount, base: r.amount, adjusted });
   }
   for (const o of data.oneOffs) {
     if (o.month !== m) continue;

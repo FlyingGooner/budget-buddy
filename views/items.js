@@ -18,30 +18,22 @@ function renderItems() {
 function setupAddForm(form) {
   const type = form.dataset.type;
   if (form.elements.every) fillEverySelect(form.elements.every);
-  // 2026-11-23: kryssar man i Kreditkortsfaktura väljs kategorin Kreditkort (om den finns).
-  if (form.elements.card) form.elements.card.addEventListener('change', () => {
-    const sel = form.elements.category;
-    if (form.elements.card.checked) { sel.dataset.prev = sel.value; if ([...sel.options].some((o) => o.value === CARD_CAT)) sel.value = CARD_CAT; }
-    else if (sel.value === CARD_CAT && sel.dataset.prev) sel.value = sel.dataset.prev;   // 2026-11-23: ur-bockad – tillbaka till förra kategorin
-    form.elements.amount.placeholder = form.elements.card.checked ? 'valfritt' : '';   // 2026-11-23: beloppet behövs inte för ett kort
-  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = form.elements, err = form.querySelector('.error');
     // Income has no name field: the category is the name ("Lön", "Barnbidrag" …).
     const name = f.name ? cleanName(f.name.value) : catName(f.category.value);
-    const card = !!(f.card && f.card.checked);
-    const amount = card && !f.amount.value.trim() ? 0 : parseKr(f.amount.value);   // kreditkort: tomt = 0, fakturan fylls i vid stängning
+    const amount = parseKr(f.amount.value);
     if (!name) { err.textContent = 'Skriv ett namn.'; (f.name || f.category).focus(); return; }
     if (amount == null) { err.textContent = 'Skriv ett belopp, t.ex. 1 250 eller 99,50.'; f.amount.focus(); return; }
     if (data.recurring.length >= MAX_RECURRING) { err.textContent = `Max ${MAX_RECURRING} poster.`; return; }
     err.textContent = '';
     const id = newId();
     data.recurring.push({ id, name, amount, type, category: f.category.value, person: personValue(f.person),
-      every: type === 'income' ? 1 : Number(f.every.value), start: month, end: null, card });
+      every: type === 'income' ? 1 : Number(f.every.value), start: month, end: null });
     data = loadData(data);
     save();
-    if (f.name) f.name.value = ''; f.amount.value = ''; if (f.card) { f.card.checked = false; f.amount.placeholder = ''; }
+    if (f.name) f.name.value = ''; f.amount.value = '';
     $('new-dialog').close();
     snackbar(`${name} lades till`, null, null, 3000);
   });
@@ -83,7 +75,7 @@ function openAllItems() {
       el('button', { type: 'button', class: 'row-main', 'aria-label': `${r.name}, ${kr(r.amount)}. Ändra`, on: { click: () => open(r) } },
         el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: [k === 'expense' ? catName(r.category) : null, hasPeople() ? personName(r.person) : null, r.type === 'expense' ? everyLabel[r.every] : null, period(r), cur.get(r.id)?.adjusted ? `ändrad i ${monthShortLabel(now).toLowerCase()}, annars ${kr(r.amount)}` : null].filter(Boolean).join(' · ') })),
         // 2026-11-24: beloppet för månaden du tittar på (ändrat belopp går före), så summorna stämmer med månaden.
-        el('span', { class: 'amount', text: cur.has(r.id) ? (cur.get(r.id).est ? '≈ ' : '') + kr(cur.get(r.id).amount) : r.card ? `≈ ${kr(cardEstimate(data, r, now))}` : kr(r.amount) })))))] : null;   // 2026-11-23: kort = uppskattning
+        el('span', { class: 'amount', text: kr(cur.has(r.id) ? cur.get(r.id).amount : r.amount) })))))] : null;
   }).flat().filter(Boolean) : [el('p', { class: 'muted', text: 'Inga poster än.' })]),
     // 2026-11-24: engångsposter och Kvar från förra månaden i månaden du tittar på – utan dem stämde inte inkomsterna.
     once.length ? [el('h3', { class: 'all-h', text: `Bara ${monthShortLabel(now).toLowerCase()}` }), el('ul', { class: 'list' }, once.map((x) => el('li', { class: 'row' },

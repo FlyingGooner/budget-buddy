@@ -329,16 +329,15 @@ T.test('v6: kategorin Försäkringskassan byter namn, ett eget namn behålls', (
   T.eq(loadData(cats('FK')).settings.categories.find((c) => c.id === 'fk').name, 'FK');
 });
 
-T.test('kreditkort: uppskattning, backup och kategorin Kreditkort', () => {
+T.test('kreditkort borttaget: kortposter blir vanliga kostnader, kategorin Kreditkort', () => {
   const r = { id: 'k1', name: 'Kort', type: 'expense', amount: 0, category: 'card', every: 1, start: '2025-01', card: true };
-  const d = loadData({ recurring: [r], adjustments: { '2025-10': { k1: 500000 }, '2025-11': { k1: 400000 }, '2025-12': { k1: 600000 }, '2026-10': { k1: 550000 }, '2026-11': { k1: 440000 } } });
-  T.eq(rowsForMonth(d, '2026-12')[0].amount, 660000);          // 6 000 × 1,1
-  T.eq(rowsForMonth(d, '2026-12')[0].est, true);
-  T.eq(rowsForMonth(d, '2027-01')[0].amount, 530000);          // snitt av 3 senaste
-  T.eq(rowsForMonth(d, '2026-11')[0].est, undefined);          // ifylld
-  T.eq(rowsForMonth(loadData({ recurring: [{ ...r, amount: 120000 }] }), '2026-12')[0].amount, 120000);   // inga fakturor
-  T.eq(loadData(unpackData(JSON.parse(JSON.stringify(packData(d))))).recurring[0].card, true);
-  T.eq(loadData({ recurring: [{ ...r, type: 'income', category: 'salary' }] }).recurring[0].card, undefined);   // bara kostnader
+  const d = loadData({ recurring: [r], adjustments: { '2026-10': { k1: 550000 }, '2026-11': { k1: 440000 } } });
+  T.eq(d.recurring[0].card, undefined);
+  T.eq(d.recurring[0].amount, 440000);                          // senast ifyllda fakturan blir ordinarie
+  T.eq(rowsForMonth(d, '2026-12')[0].amount, 440000);
+  T.eq(rowsForMonth(d, '2026-10')[0].amount, 550000);           // ifyllda fakturor ligger kvar som justeringar
+  T.eq(loadData({ recurring: [{ ...r, amount: 120000 }], adjustments: { '2026-11': { k1: 440000 } } }).recurring[0].amount, 120000);   // ordinarie belopp behålls
+  T.eq(loadData(unpackData(JSON.parse(JSON.stringify(packData(d))))).recurring[0].amount, 440000);
   // äldre sparad data (catsV 2): Kreditkort läggs till, kortpost i Övrigt flyttas dit
   const old = loadData({ settings: { catsV: 2, categories: [{ id: 'home', name: 'Boende', type: 'expense' }, { id: 'other', name: 'Övrigt', type: 'expense' }] }, recurring: [{ ...r, category: 'other' }] });
   T.eq([old.settings.categories.some((c) => c.id === 'card'), old.recurring[0].category], [true, 'card']);
