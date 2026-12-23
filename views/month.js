@@ -67,13 +67,11 @@ function renderMonth() {
   const seg = (cls, v, label) => { const x = el('span', { class: 'seg ' + cls, title: label }); x.style.width = Math.max(0, (v / base) * 100) + '%'; return x; };
   const leftWord = 'Efter räkningar';
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
-  // 2026-12-23: överst det som blev kvar förra månaden, t.ex. "Kvar från december: +5 000 kr" i januari. Ifyllt (inkomsten
-  // Kvar från förra månaden) går före; annars förra månadens efter räkningar (≈).
+  // 2026-12-23: överst det som blev kvar förra månaden, t.ex. "Kvar från december: +5 000 kr" i januari – bara när det är ifyllt.
   const prevName = monthName(addMonths(month, -1)), inLeft = leftEntry(month), outLeft = leftEntry(addMonths(month, 1));
-  const prevLeft = inLeft ? signedLeft(inLeft) : prevT.left;
   const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
-  fill($('summary'), fold('kvar', [inLeft || hasPrev ? el('p', { class: 'prev-left' }, el('span', { text: `Kvar från ${prevName}:` }),
-      el('strong', { class: prevLeft < 0 ? 'neg' : 'pos', text: (inLeft ? '' : '≈ ') + kr(prevLeft, true) })) : null,
+  fill($('summary'), fold('kvar', [inLeft ? el('p', { class: 'prev-left' }, el('span', { text: `Kvar från ${prevName}:` }),
+      el('strong', { class: signedLeft(inLeft) < 0 ? 'neg' : 'pos', text: kr(signedLeft(inLeft), true) })) : null,
     el('h2', { text: leftWord }),
     el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
     // 2026-11-18: beloppen står i korten nedan – här bara jämförelsen, stapeln och färgernas namn.

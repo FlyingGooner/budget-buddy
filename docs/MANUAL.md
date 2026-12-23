@@ -7,7 +7,7 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Allt läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.
 
 ## Månad
-- Överst står **Kvar från** förra månaden (t.ex. *Kvar från december* i januari): det du fyllde i, annars förra månadens efter räkningar (≈).
+- Överst står **Kvar från** förra månaden (t.ex. *Kvar från december* i januari): det du fyllde i (raden syns bara när något är ifyllt).
 - **✎ Fyll i vad som blev kvar** (under stapeln): skriv in vad som fanns kvar på kontot, t.ex. den 24:e. Beloppet blir inkomsten **Kvar från förra månaden** i nästa månad. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort.
 - **Efter räkningar** under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Varje månad är en kalendermånad (1–31). Under beloppet jämförelsen med förra månaden, och stapeln visar vart inkomsten går. Beloppen finns i korten nedanför.
 - **Inkomster**, **Kostnader** och **Totalt sparat** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står **Efter räkningar** (inkomster minus kostnader, samma belopp som överst) och **Sparat i månaden** med andel av inkomsten.
