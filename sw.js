@@ -2,7 +2,7 @@
 // Deletes only its own 'bb-' caches: the apps share an origin on GitHub Pages.
 importScripts('version.js');
 const CACHE_VERSION = 'bb-' + self.APP_VERSION;
-const ASSETS = ['./', 'apps.js', 'boot-guard.js', 'index.html', 'styles.css', 'motion.css', 'glass.css', 'motion.js', 'glass.js', 'app.js', 'views/month.js', 'views/accounts.js', 'views/items.js',
+const ASSETS = ['./', 'apps.js', 'boot-guard.js', 'index.html', 'styles.css', 'motion.css', 'glass.css', 'motion.js', 'glass.js', 'app.js', 'views/month.js', 'views/items.js',
   'views/settings.js', 'main.js', 'nav.js', 'store.js', 'i18n.js', 'install.js', 'i18n-en.js', 'version.js', 'backup.js', 'csv.js', 'manifest.webmanifest',
   'icons/icon.svg', 'docs/manual/install-android.webp', 'docs/manual/install-ios.webp', 'docs/manual/install-android-en.webp', 'docs/manual/install-ios-en.webp', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'docs/manual/manad.png', 'docs/manual/poster.png', 'docs/manual/oversikt.png', 'docs/manual/sparkonton.png', 'docs/manual/data.png'];

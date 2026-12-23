@@ -71,6 +71,9 @@ Visar aktuell månad. Runda ◀ ▶-knappar och svep var som helst på skärmen 
 ### Förenklat 2026-12-23 (borttaget)
 På användarens begäran (appen ska vara lika enkel som en Excel-flik per månad): fliken **Översikt** (Senaste och kommande månader, Jämfört, sparkontonas graf), raden **Största förändring** under knapparna i Månad och **Startsaldo** (Saldo efter månaden) är borttagna. Sparkonton är förenklade till namn, värde och sparande från lönen: sparmål, före lön, insättningar, dolda konton och annan valuta än hemvalutan är borttagna (`DATA_VERSION` 8). Ett äldre konto i annan valuta räknas om till hemvalutan en gång med kurserna; byte av hemvaluta räknar om kontona. Navigeringen har två flikar: Månad och Inställningar (en gammal länk till `#stats` visar Månad).
 
+### Förenklat 2026-12-23, runda 2 (borttaget)
+Också på användarens begäran: **Hur ofta** (allt återkommande gäller varje månad; en kvartals- eller årsräkning läggs som engångspost), **Hoppa över den här månaden** och **Återställ till ordinarie** under Mer (man skriver 0 eller det vanliga beloppet), kategori på engångsposter (nya hamnar i Övrigt / Övrig inkomst), **sparkonton** (sparande är en vanlig kostnad i kategorin Sparande, som igen går att välja i Ny kostnad), **Klistra in text** (import bara via backup-fil), **☰ Alla poster** och **Kopiera från förra månaden**. `DATA_VERSION` 9: se DATA.md (`every`, `accounts`).
+
 ### Stäng månad, prognos och lönedag (borttagna 2026-12-23)
 På användarens begäran, för att göra appen enklare: varje månad är en kalendermånad (1–31) och man fyller inte i vad som blev kvar. Borttaget: Stäng månad (Kvar på kontot, pengarna följer med, avstämning av sparkonton i samma ruta, Öppna igen), påminnelserna och rutan med dagar till lön, "Inte stängd"-raden, prognosen (Kvar vid stängning, kolumnen Kvar i Översikt), kortet Förra månaden och Månad för månad (konsumtion) i Översikt, "+ Kvar från förra månaden" och inställningen Lönedag. Sparkontonas värde fyller man i på kontot.
 Överst i Månad står **Kvar från <förra månaden>** när man fyllt i vad som blev kvar (se nedan), t.ex. "Kvar från december" i januari.
@@ -86,7 +89,7 @@ Kostnadskategorin **Sparande** (id `savings`, standard sedan v0.5.0) är pengar 
 ### Inställningar
 - Personer (lägg till, byt namn, ta bort – med ångra).
 - Inkomstkategorier och kostnadskategorier, var för sig (lägg till, byt namn, ta bort).
-- Valutakurser för sparkonton (se Statistik).
+- Valutakurser (för byte av hemvaluta).
 - **Data:** Spara backup-fil, Läs in backup-fil, "Klistra in text" (import av inklistrad text; textexporten borttagen 2026-11-11) och sist **Radera all data** (v0.11.1, flyttad från kortet App): bekräftelsedialog som föreslår en backup-fil först, därefter snackbar "All data är raderad". Raderingen körs på klicket på Radera (`#cd-ok`), inte på dialogens `close`-händelse.
 - App: text om att data bara finns på enheten och att man ska spara en backup-fil då och då, plus egen "Installera"-knapp när `beforeinstallprompt` finns.
 - Hjälp (v0.10.0): samma text som `docs/MANUAL.md`, med bilder.
@@ -110,9 +113,9 @@ Allt i `localStorage` under nyckeln `bb.data`. Belopp lagras som **heltal i öre
   },
   "recurring": [
     { "id": "r1", "name": "Lön", "type": "income", "amount": 3200000,
-      "category": "salary", "person": "p1", "every": 1, "start": "2026-01", "end": null },
+      "category": "salary", "person": "p1", "start": "2026-01", "end": null },
     { "id": "r2", "name": "Bilförsäkring", "type": "expense", "amount": 430000,
-      "category": "insurance", "every": 12, "start": "2026-03", "end": null }
+      "category": "insurance", "start": "2026-03", "end": null }
   ],
   "oneOffs": [
     { "id": "o1", "month": "2026-11", "name": "Nya däck", "type": "expense",
@@ -123,7 +126,7 @@ Allt i `localStorage` under nyckeln `bb.data`. Belopp lagras som **heltal i öre
     { "id": "a1", "name": "Buffert", "balances": { "2026-10": 4000000, "2026-11": 4500000 } }
   ],
   "trash": [
-    { "d": "2026-11-14", "rec": { "id": "r3", "name": "Gym", "type": "expense", "amount": 39900, "category": "subs", "person": null, "every": 1, "start": "2026-01", "end": null },
+    { "d": "2026-11-14", "rec": { "id": "r3", "name": "Gym", "type": "expense", "amount": 39900, "category": "subs", "person": null, "start": "2026-01", "end": null },
       "adj": { "2027-01": 210000 } }
   ]
 }
@@ -136,12 +139,11 @@ Allt i `localStorage` under nyckeln `bb.data`. Belopp lagras som **heltal i öre
 | `bb.pwd` | Sparat backup-lösenord (sparas första gången det skrivs). Bara på enheten, aldrig i `bb.data` eller backup-filen |
 | `bb.pwdoff` | `1` när Kom ihåg backup-lösenordet är urbockad (då finns ingen `bb.pwd`). Radera all data tar bort båda |
 
-- `every`: 1 = varje månad, 2 = varannan, 3 = kvartal, 12 = år. Inkomster har alltid `every: 1` (`store.js` tvingar det). En post gäller månad `m` om `start ≤ m ≤ end` och antalet månader sedan `start` är jämnt delbart med `every`.
+- `every` (borttaget i v9, 2026-12-23): allt återkommande gäller varje månad; se DATA.md.
 - `adjustments[månad][postId]` ersätter beloppet den månaden. `0` = posten utgår den månaden.
 - Kategorier har `type` (`income`/`expense`); en post får bara ha en kategori av sin egen typ, annars "Övrig inkomst"/"Övrigt". Borttagen kategori: poster flyttas dit.
 - `person`: id i `settings.people` eller `null` (= Gemensamt). Borttagen person: posterna blir gemensamma.
-- `accounts` (v0.7.0): sparkonton, max 20. `balances[månad]` = saldo i ören (heltal 0–100 000 000 kr), ett per månad, max 600 per konto. Valideras i `store.js` som övrig data (giltigt id, namn ≤ 30 tecken, giltiga månader); äldre data utan `accounts` får en tom lista.
-- `accounts[].currency` (v0.8.0, borttaget i v8 2026-12-23): sparkonton är alltid i hemvalutan; se DATA.md. `settings.rates`/`ratesDate`/`ratesOwn` finns kvar för byte av hemvaluta.
+- `accounts` (v0.7.0, borttaget i v9 2026-12-23): sparkonton finns inte längre; se DATA.md.
 - `settings.sort` (v0.12.17): sortering av Poster, kolumn + riktning: `a` belopp, `n` namn, `c` kategori, `s` start; `+` stigande, `-` fallande. Standard `a-`. Följer inte med i exporten.
 - `trash` (v0.12.16): papperskorg, max 200. Varje post har `d` (borttagen datum) och en av `rec` (återkommande post, med `adj` = dess avvikelser per månad), `one` (engångspost) eller `acc` (sparkonto). Valideras som levande data. Raderas för gott efter 30 dagar (vid start och när appen visas igen). Följer inte med i exporten; en import tömmer den.
 - All sparad data valideras i `store.js` innan den används (typer, belopp heltal inom rimligt intervall, giltiga månader, kända id:n). Trasig data ger standardvärden, aldrig blank skärm.
@@ -194,7 +196,7 @@ Billig start om tokens tryter: 2 + 3 först (~25k med release).
 Bockade punkter täcks av automatiska tester (`tools/test.ps1`). Obockade kräver en människa (layout, tema, installation, offline) eller saknar test än.
 
 - [ ] Lägga in lön och fem räkningar på under två minuter.
-- [x] En årlig post (`every: 12`) syns bara i rätt månad. *(test: applies: varje kvartal och slutmånad)*
+- [x] En återkommande post gäller varje månad från start till slutmånad (v9). *(test: applies: varje månad från start till slutmånad (v9))*
 - [ ] En avvikelse i november påverkar bara november.
 - [ ] Justering av el i januari ändrar bara januari.
 - [ ] Översikten visar 12 månader och markerar underskott.

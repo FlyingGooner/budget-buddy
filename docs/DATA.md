@@ -8,12 +8,12 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldo
 
 | Fält | Typ | Betydelse |
 |---|---|---|
-| `version` | heltal | Dataversion, nu `8` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
+| `version` | heltal | Dataversion, nu `9` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
 | `settings` | objekt | Se nedan. |
 | `recurring` | lista | Återkommande poster (max `MAX_RECURRING`). |
 | `oneOffs` | lista | Avvikelser – engångsposter en viss månad (max `MAX_ONEOFFS`). |
 | `adjustments` | `{ månad: { postId: belopp } }` | Annat belopp för en återkommande post en viss månad. `0` = hoppa över. |
-| `accounts` | lista | Sparkonton (max 20). |
+| `accounts` | – | Borttaget i v9 (2026-12-23). Äldre data: se *accounts* nedan. |
 | `closed` | – | Borttaget 2026-12-23 (Stäng månad). Läses inte; se `carry`. |
 | `carry` | – | Borttaget 2026-12-23. Äldre data: varje månad i `carry` blir avvikelsen *Kvar från förra månaden* (beloppet i `closed`) i månaden efter, id `carryÅÅÅÅMM`. |
 | `trash` | lista | Papperskorg, 30 dagar. Inte i exporten. |
@@ -32,10 +32,10 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldo
 
 ## recurring
 
-`{ id, name, type: 'income'|'expense', amount, category, person, every: 1|2|3|12, start, end, src? }`
+`{ id, name, type: 'income'|'expense', amount, category, person, start, end, src? }` – gäller varje månad från `start` till `end`.
 
 - `card` (2026-11-23, borttaget 2026-12-23): läses inte längre. En äldre kortpost blir en vanlig kostnad; har den `amount` 0 blir den senast ifyllda fakturan (justeringen) det ordinarie beloppet.
-- `every`: varannan, var tredje … månad räknat från `start`. Inkomster är alltid `1`.
+- `every` (borttaget i v9, 2026-12-23): allt återkommande gäller varje månad. En äldre kostnad med `every` 2, 3 eller 12 blir engångsposter i sina månader, två år bakåt och ett år framåt från uppgraderingen (med månadens justering; 0 = ingen post).
 - `end`: sista månaden (eller `null`).
 - `src` (v3): bara för kostnader i kategorin Sparande – varifrån sparandet kommer. Saknas = från lönen (en vanlig kostnad, minskar Efter räkningar). `'pre'` = dras före nettolönen, `'extra'` = utöver lönen (t.ex. en gåva direkt till sparkontot). Båda räknas som sparat men minskar inte Efter räkningar. Äldre data med `pre: true` blir `src: 'pre'`. Från v4 flyttas poster med `src` som är kopplade till ett sparkonto dit (`pre` resp. `deposits`) och tas bort som poster; nytt sparande före lön och insättningar fylls i på kontot.
 
@@ -43,22 +43,16 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldo
 
 `{ id, month, name, type, amount, category, person, src? }` – gäller bara `month`. `src` som ovan.
 
-## accounts
+## accounts (borttaget i v9)
 
-`{ id, name, balances: { månad: belopp }, feeds: [postId], pay? }` – alltid i hemvalutan (v8).
-
-- `balances`: ifyllda saldon. Saldot en senare månad beräknas som senaste ifyllda plus det som `feeds` och `pay` sparar.
-- `feeds`: id på återkommande sparposter eller avvikelser (från version 2) som fyller på kontot.
-- `pay` (v5): `{ amount, from, end? }` – sparande från lönen varje månad, i hemvalutan. Blir en rad i kategorin Sparande bland kostnaderna (`kind: 'acc'` i `rowsForMonth`) och räknas upp på kontot. Från v5 är sparandet och sparkontot samma sak: återkommande sparposter (varje månad) flyttas hit, och en post utan konto blir ett eget konto utan saldo.
-- `currency`, `hidden`, `goal`, `pre`, `deposits` (borttagna i v8, 2026-12-23): läses inte. Ett konto med annan `currency` än hemvalutan räknas om till hemvalutan vid inläsning (en export före v8 utan `currency` betyder SEK).
-- Namnen är unika (kontrolleras i dialogen, inte i `loadData`).
+Sparkonton togs bort 2026-12-23: sparande är en vanlig kostnad i kategorin Sparande. Vid uppgradering blir ett kontos `pay` (`{ amount, from, end? }`, sparande från lönen) en återkommande kostnad i kategorin Sparande med kontots namn. Saldon (`balances`), `feeds` och de fält som togs bort i v8 (`currency`, `hidden`, `goal`, `pre`, `deposits`) läses inte. En äldre export med `accounts` läses in på samma sätt.
 
 ## trash
 
-`[{ d: 'YYYY-MM-DD', rec | one | acc: posten, adj?: { månad: belopp }, accs?: [kontoId] }]`
+`[{ d: 'YYYY-MM-DD', rec | one: posten, adj?: { månad: belopp } }]`
 
 - `adj`: en återkommande posts avvikande belopp, läggs tillbaka vid återställning.
-- `accs` (version 2): konton som posten fyllde på; kopplingen läggs tillbaka vid återställning.
+- `acc` och `accs` (sparkonton) läses inte från v9.
 
 ## Export och backup
 

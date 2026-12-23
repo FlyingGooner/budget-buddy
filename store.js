@@ -20,7 +20,7 @@ const MAX_BALANCES = 600;
 const MAX_TRASH = 200;
 const TRASH_DAYS = 30; // Papperskorg: removed items are kept this many days, then deleted for good
 const EVERY = [1, 2, 3, 12];
-// Currencies for savings accounts (v0.8.0). Rates = öre per 1 unit. Built-in defaults are ECB reference rates
+// Currencies (v0.8.0; hemvaluta sedan v0.13). Rates = öre per 1 unit. Built-in defaults are ECB reference rates
 // on RATES_DATE, written here by tools/update-rates.mjs (GitHub Action rates.yml, weekdays) – the app itself never fetches rates.
 // The user can change them in Inställningar.
 const CURRENCIES = ['SEK', 'USD', 'EUR', 'GBP', 'NOK', 'DKK'];
@@ -69,7 +69,7 @@ const CATS_V = 3; // settings.catsV: one-time additions to older saved category 
 
 // Dataversion (2026-11-21): loadData() kör MIGRATIONS i ordning från den sparade versionen och sparar alltid den senaste.
 // Lägg en ny funktion här när fält byter betydelse; nya valfria fält behöver ingen (loadData fyller i standardvärden).
-const DATA_VERSION = 8;
+const DATA_VERSION = 9;
 const MIGRATIONS = {
   // 1 → 2: sparkonton kan fyllas på av engångssparande (feeds kan peka på avvikelser), papperskorgen minns kontokopplingar.
   // Inga gamla fält ändrar betydelse, så inget behöver skrivas om.
@@ -133,6 +133,41 @@ const MIGRATIONS = {
   // 7 → 8 (2026-12-23): sparkonton bara i hemvalutan, utan sparmål, före lön, insättningar och dolda konton. Omräkningen görs
   // i loadData; en export före v8 utan currency betyder SEK (packData skrev inte ut SEK), från v8 hemvalutan.
   8: (d) => d,
+  // 8 → 9 (2026-12-23): förenklat som en Excel-flik per månad. (1) Hur ofta borttaget: allt återkommande gäller varje
+  // månad. En kostnad var 2:a, 3:e eller 12:e månad blir engångsposter i sina månader (två år bakåt, ett år framåt från
+  // nu, med månadens justering). (2) Sparkonton borttagna: sparandet från lönen blir en återkommande kostnad i kategorin
+  // Sparande med kontots namn. Saldona försvinner.
+  9: (d) => {
+    const rec = Array.isArray(d.recurring) ? d.recurring.slice(0, MAX_RECURRING).filter(isObj) : [];   // taket först: begränsar arbetet
+    const ones = Array.isArray(d.oneOffs) ? d.oneOffs.slice(0, MAX_ONEOFFS).filter(isObj) : [];
+    const adjs = isObj(d.adjustments) ? d.adjustments : {};
+    const taken = new Set([...rec, ...ones].map((x) => x.id));
+    const uid = (base) => { let id = base, i = 2; while (taken.has(id)) { const n = '-' + i++; id = base.slice(0, 40 - n.length) + n; } taken.add(id); return id; };
+    const now = currentMonth(), lo = addMonths(now, -24), hi = addMonths(now, 12), keep = [];
+    // Sparkontona först, så att de inte klipps bort av MAX_RECURRING.
+    for (const a of Array.isArray(d.accounts) ? d.accounts.slice(0, MAX_ACCOUNTS).filter(isObj) : []) {
+      const p = a.pay;
+      if (!isObj(p) || !isAmount(p.amount) || !p.amount || !isMonth(p.from) || !isId(a.id)) continue;
+      keep.push({ id: uid(('s' + a.id).slice(0, 40)), name: a.name, type: 'expense', amount: p.amount, category: SAVINGS_CAT, person: null,
+        start: p.from, end: isMonth(p.end) && p.end >= p.from ? p.end : null });
+    }
+    for (const r of rec) {
+      const every = r.every ?? 1;
+      if (every === 1 || !EVERY.includes(every) || r.type !== 'expense' || !isMonth(r.start) || !isId(r.id)) { keep.push(r); continue; }
+      const last = isMonth(r.end) && r.end < hi ? r.end : hi;
+      // första månaden i takt som är ≥ lo – aldrig en loop från år 1900
+      const skip = r.start < lo ? Math.ceil((monthIndex(lo) - monthIndex(r.start)) / every) * every : 0;
+      for (let m = addMonths(r.start, skip); m <= last && ones.length < MAX_ONEOFFS; m = addMonths(m, every)) {
+        const a = isObj(adjs[m]) && Object.hasOwn(adjs[m], r.id) ? adjs[m][r.id] : r.amount;
+        if (!isAmount(a) || !a) continue;
+        ones.push({ id: uid(('o' + r.id).slice(0, 33) + m.replace('-', '')), month: m, name: r.name, type: r.type, amount: a,
+          category: r.category, person: r.person ?? null, ...(r.src ? { src: r.src } : {}) });
+      }
+    }
+    // Papperskorgen: en borttagen kostnad som inte gällde varje månad skulle bli månatlig vid återställning – släpps.
+    const trash = Array.isArray(d.trash) ? d.trash.filter((t) => !(isObj(t) && isObj(t.rec) && (t.rec.every ?? 1) !== 1 && t.rec.type === 'expense')) : d.trash;
+    return { ...d, recurring: keep, oneOffs: ones, accounts: [], trash };
+  },
 };
 function migrate(d) {
   let v = Number.isInteger(d.version) && d.version >= 1 ? d.version : DATA_VERSION;   // utan version (t.ex. papperskorgens poster) = redan aktuell
@@ -149,7 +184,6 @@ function emptyData() {
     recurring: [],
     oneOffs: [],
     adjustments: {},
-    accounts: [],
     trash: [],
   };
 }
@@ -252,8 +286,7 @@ function loadData(d) {
         if (last) amount = d.adjustments[last][r.id];
       }
       out.recurring.push({ id: r.id, name, type: r.type, amount, category: cat(r.category, r.type), person: person(r.person),
-        every: r.type === 'income' ? 1 : EVERY.includes(r.every) ? r.every : 1, start: r.start, end,
-        ...srcOf(r, cat(r.category, r.type)) }); // income: always monthly; src: varifrån sparandet kommer (se SAVING_SRC)
+        start: r.start, end, ...srcOf(r, cat(r.category, r.type)) }); // alltid varje månad (v9); src: varifrån sparandet kommer (se SAVING_SRC)
     }
   }
   const recIds = new Set(out.recurring.map((r) => r.id));
@@ -279,34 +312,8 @@ function loadData(d) {
       if (Object.keys(clean).length) out.adjustments[m] = clean;
     }
   }
-  // Savings accounts (v0.7.0): { id, name, balances: { 'YYYY-MM': öre } }. New objects with only month keys
-  // that pass MONTH_RE – never copies untrusted keys such as __proto__.
-  if (Array.isArray(d.accounts)) {
-    const seenA = new Set();
-    for (const a of d.accounts) {
-      if (out.accounts.length >= MAX_ACCOUNTS) break;
-      if (!isObj(a) || !isId(a.id) || seenA.has(a.id)) continue;
-      const name = cleanName(a.name, 30);
-      if (!name) continue;
-      const balances = {};
-      if (isObj(a.balances)) {
-        const keys = Object.keys(a.balances).filter((m) => isMonth(m) && isAmount(a.balances[m])).sort().slice(-MAX_BALANCES);
-        for (const m of keys) balances[m] = a.balances[m];
-      }
-      seenA.add(a.id);
-      // 2026-12-23: förenklat – kontot är alltid i hemvalutan. Ett äldre konto i annan valuta räknas om en gång med kurserna.
-      const cur0 = CURRENCIES.includes(a.currency) ? a.currency : out.settings.home;
-      if (cur0 !== out.settings.home) for (const m of Object.keys(balances)) balances[m] = Math.min(MAX_AMOUNT, convert(out, balances[m], cur0, out.settings.home));
-      // feeds (2026-11-17): återkommande sparposter som fyller på kontot varje månad (beräknat saldo, se estBalance).
-      const feeds = Array.isArray(a.feeds) ? [...new Set(a.feeds.filter((x) => ids.has(x)))].slice(0, 40) : [];   // 2026-11-21: även engångssparande (avvikelser)
-      // 2026-12-23: sparmål (goal), före lön (pre), insättningar (deposits) och dolda konton (hidden) borttagna.
-      // pay (v5, 2026-11-21): { amount, from, end? } – sparande från lönen varje månad (hemvaluta). En kostnad i kategorin Sparande.
-      const pay = isObj(a.pay) && isAmount(a.pay.amount) && a.pay.amount > 0 && isMonth(a.pay.from)
-        ? { amount: a.pay.amount, from: a.pay.from, ...(isMonth(a.pay.end) && a.pay.end >= a.pay.from ? { end: a.pay.end } : {}) } : null;
-      out.accounts.push({ id: a.id, name, balances, feeds, ...(pay ? { pay } : {}) });
-    }
-  }
-  // Papperskorg (v0.13): [{ d: removed date, rec | one | acc: the item, adj?: { month: amount } for rec }]. Each entry is
+  // 2026-12-23 (v9): sparkonton borttagna – sparandet är en vanlig kostnad i kategorin Sparande.
+  // Papperskorg (v0.13): [{ d: removed date, rec | one: the item, adj?: { month: amount } for rec }]. Each entry is
   // validated like live data (same settings), so a restored item is always valid. Not in the export.
   if (Array.isArray(d.trash)) {
     for (const t of d.trash.slice(-MAX_TRASH)) {
@@ -314,13 +321,10 @@ function loadData(d) {
       const adj = {};
       if (isObj(t.rec) && isObj(t.adj)) for (const [m, a] of Object.entries(t.adj)) if (isMonth(m)) adj[m] = { [t.rec.id]: a };
       const sub = loadData({ settings: isObj(d.settings) ? { ...d.settings, payday: undefined } : d.settings, recurring: isObj(t.rec) ? [t.rec] : [], oneOffs: isObj(t.one) ? [t.one] : [],
-        accounts: isObj(t.acc) ? [t.acc] : [], adjustments: adj });
-      const e = sub.recurring[0] ? { d: t.d, rec: sub.recurring[0] } : sub.oneOffs[0] ? { d: t.d, one: sub.oneOffs[0] } : sub.accounts[0] ? { d: t.d, acc: sub.accounts[0] } : null;
+        adjustments: adj });
+      const e = sub.recurring[0] ? { d: t.d, rec: sub.recurring[0] } : sub.oneOffs[0] ? { d: t.d, one: sub.oneOffs[0] } : null;
       if (!e) continue;
       if (e.rec) { const a = {}; for (const [m, map] of Object.entries(sub.adjustments)) a[m] = map[e.rec.id]; if (Object.keys(a).length) e.adj = a; }
-      // Kontots kopplade poster finns inte i sub: behåll id:na (restoreItem tar bara med dem som finns kvar).
-      if (e.acc && Array.isArray(t.acc.feeds)) e.acc.feeds = [...new Set(t.acc.feeds.filter(isId))].slice(0, 40);
-      if (!e.acc && Array.isArray(t.accs)) { const accs = [...new Set(t.accs.filter(isId))].slice(0, MAX_ACCOUNTS); if (accs.length) e.accs = accs; }
       out.trash.push(e);
     }
   }
@@ -345,16 +349,12 @@ function sortItems(items, spec, catName) {
 }
 
 // ---------- Papperskorg ----------
-// Moves items to the trash (recurring with their month adjustments). kind: 'rec' | 'one' | 'acc'. Mutates d.
-const TRASH_KEY = { rec: 'recurring', one: 'oneOffs', acc: 'accounts' }, TRASH_MAX = { rec: MAX_RECURRING, one: MAX_ONEOFFS, acc: MAX_ACCOUNTS };
+// Moves items to the trash (recurring with their month adjustments). kind: 'rec' | 'one'. Mutates d.
+const TRASH_KEY = { rec: 'recurring', one: 'oneOffs' }, TRASH_MAX = { rec: MAX_RECURRING, one: MAX_ONEOFFS };
 function trashItems(d, kind, ids, today) {
   const set = new Set(ids), key = TRASH_KEY[kind];
   for (const x of d[key].filter((x) => set.has(x.id))) {
     const e = { d: today, [kind]: x };
-    if (kind !== 'acc') {   // 2026-11-21: kom ihåg vilka konton posten fyllde på, så kopplingen kommer tillbaka vid återställning
-      const accs = d.accounts.filter((a) => (a.feeds || []).includes(x.id)).map((a) => a.id);
-      if (accs.length) e.accs = accs;
-    }
     if (kind === 'rec') {
       const adj = {};
       for (const [m, map] of Object.entries(d.adjustments)) if (Object.hasOwn(map, x.id)) { adj[m] = map[x.id]; delete map[x.id]; if (!Object.keys(map).length) delete d.adjustments[m]; }
@@ -368,15 +368,13 @@ function trashItems(d, kind, ids, today) {
 // Puts trash entry i back. Returns the item, or { error } when a limit is reached. A taken id gets a new one.
 function restoreItem(d, i) {
   const e = d.trash[i]; if (!e) return { error: 'Finns inte längre.' };
-  const kind = e.rec ? 'rec' : e.one ? 'one' : 'acc', key = TRASH_KEY[kind], max = TRASH_MAX[kind];
+  const kind = e.rec ? 'rec' : 'one', key = TRASH_KEY[kind], max = TRASH_MAX[kind];
   if (d[key].length >= max) return { error: `Max ${max} – ta bort något först.` };
   const x = { ...e[kind] };
-  const taken = new Set([...d.recurring, ...d.oneOffs, ...d.accounts].map((y) => y.id));
-  if (taken.has(x.id)) x.id = (kind === 'acc' ? 'a' : '') + newId().slice(-10);
-  if (kind === 'acc') x.feeds = (x.feeds || []).filter((id) => taken.has(id));
+  const taken = new Set([...d.recurring, ...d.oneOffs].map((y) => y.id));
+  if (taken.has(x.id)) x.id = newId().slice(-10);
   d[key].push(x);
   if (e.adj) for (const [m, a] of Object.entries(e.adj)) (d.adjustments[m] ||= {})[x.id] = a;
-  for (const a of d.accounts) if ((e.accs || []).includes(a.id) && !(a.feeds ||= []).includes(x.id)) a.feeds.push(x.id);
   d.trash.splice(i, 1);
   return x;
 }
@@ -410,16 +408,14 @@ function packData(d) {
     if (r.src) o.src = r.src;   // varifrån sparandet kommer följer med i backupen
     return o;
   };
-  if (d.recurring.length) out.recurring = d.recurring.map((r) => Object.assign(item(r),
-    r.every !== 1 ? { every: r.every } : {}, { start: r.start }, r.end ? { end: r.end } : {}));
+  if (d.recurring.length) out.recurring = d.recurring.map((r) => Object.assign(item(r), { start: r.start }, r.end ? { end: r.end } : {}));
   if (d.oneOffs.length) out.oneOffs = d.oneOffs.map((o) => ({ month: o.month, ...item(o) }));
   if (Object.keys(d.adjustments).length) out.adjustments = d.adjustments;
-  if (d.accounts.length) out.accounts = d.accounts.map((a) => Object.assign({ id: a.id, name: a.name },
-    Object.keys(a.balances).length ? { balances: a.balances } : {}, a.feeds && a.feeds.length ? { feeds: a.feeds } : {}, a.pay ? { pay: a.pay } : {}));
   return out;
 }
 
 // Slim → full shape. Builds new objects from known keys only; loadData() then validates everything.
+// every, closed, carry, payday och accounts finns bara i äldre exporter (läses av migrate/loadData).
 function unpackData(p) {
   if (!isObj(p)) return null;
   const type = (v) => (v === 'i' ? 'income' : v === 'e' ? 'expense' : null);
@@ -438,7 +434,7 @@ function unpackData(p) {
     adjustments: isObj(p.adjustments) ? p.adjustments : {},
     closed: isObj(p.closed) ? p.closed : {},
     carry: Array.isArray(p.carry) ? p.carry : [],
-    accounts: list(p.accounts).map((a) => ({ id: a.id, name: a.name, currency: a.currency ?? ((Number.isInteger(p.version) ? p.version : 1) < 8 ? 'SEK' : undefined), balances: isObj(a.balances) ? a.balances : {}, feeds: Array.isArray(a.feeds) ? a.feeds : [], hidden: a.hidden === true, goal: a.goal, pay: a.pay, pre: a.pre, deposits: a.deposits })),
+    accounts: list(p.accounts).map((a) => ({ id: a.id, name: a.name, pay: a.pay })),   // v9: bara sparandet från lönen läses (blir en post)
   };
 }
 
@@ -458,9 +454,9 @@ function importText(text) {
   if (!raw) return { error: 'Exporten saknar data.' };
   const data = loadData(raw);
   const n = (k) => data[k].length;
-  const inCount = raw.recurring.length + raw.oneOffs.length + raw.accounts.length;
-  return { data, counts: { recurring: n('recurring'), oneOffs: n('oneOffs'), accounts: n('accounts') },
-    skipped: Math.max(0, inCount - n('recurring') - n('oneOffs') - n('accounts')), exported: typeof env.exported === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(env.exported) ? env.exported : '' };
+  const inCount = raw.recurring.length + raw.oneOffs.length + raw.accounts.filter((a) => isObj(a.pay)).length;   // v9: konton med sparande blir poster
+  return { data, counts: { recurring: n('recurring'), oneOffs: n('oneOffs') },
+    skipped: Math.max(0, inCount - n('recurring') - n('oneOffs')), exported: typeof env.exported === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(env.exported) ? env.exported : '' };
 }
 
 // ---------- Month maths ----------
@@ -475,21 +471,15 @@ function shiftMonths(d, n) {
   for (const r of d.recurring) { r.start = sh(r.start); if (r.end) r.end = sh(r.end); }
   for (const o of d.oneOffs) o.month = sh(o.month);
   d.adjustments = keys(d.adjustments);
-  // 2026-11-23: även kontonas sparande och papperskorgen – annars hamnar de en månad fel.
-  for (const a of d.accounts) {
-    a.balances = keys(a.balances);
-    if (a.pay) { a.pay.from = sh(a.pay.from); if (a.pay.end) a.pay.end = sh(a.pay.end); }
-  }
+  // 2026-11-23: även papperskorgen – annars hamnar den en månad fel.
   for (const t of d.trash || []) {
     if (t.rec) { t.rec.start = sh(t.rec.start); if (t.rec.end) t.rec.end = sh(t.rec.end); }
     if (t.one) t.one.month = sh(t.one.month);
     if (t.adj) t.adj = keys(t.adj);
-    if (t.acc) { t.acc.balances = keys(t.acc.balances);
-      if (t.acc.pay) { t.acc.pay.from = sh(t.acc.pay.from); if (t.acc.pay.end) t.acc.pay.end = sh(t.acc.pay.end); } }
   }
 }
-// Byter hemvaluta och räknar om alla budgetbelopp (poster, avvikelser, justeringar, startsaldo, papperskorg, sparkontons
-// sparande i hemvalutan) med kurserna. Belopp som blir för stora begränsas till MAX_AMOUNT. Saldon och mål ändras inte.
+// Byter hemvaluta och räknar om alla belopp (poster, engångsposter, justeringar, papperskorg) med kurserna.
+// Belopp som blir för stora begränsas till MAX_AMOUNT.
 // Returnerar ny, validerad data.
 function changeHome(d, to) {
   if (!CURRENCIES.includes(to) || d.settings.home === to) return d;
@@ -499,11 +489,7 @@ function changeHome(d, to) {
   for (const r of x.recurring) r.amount = c(r.amount);
   for (const o of x.oneOffs) o.amount = c(o.amount);
   for (const m of Object.values(x.adjustments)) for (const k of Object.keys(m)) m[k] = c(m[k]);
-  // Sparkonton är i hemvalutan (2026-12-23): värden och sparande från lönen räknas om.
-  const p = (v) => Math.max(1, c(v));   // måste vara > 0, annars försvinner sparandet i loadData
-  const acc = (a) => { if (a.pay) a.pay.amount = p(a.pay.amount); for (const k of Object.keys(a.balances || {})) a.balances[k] = Math.max(0, c(a.balances[k])); };
-  x.accounts.forEach(acc);
-  for (const t of x.trash) { if (t.rec) t.rec.amount = c(t.rec.amount); if (t.one) t.one.amount = c(t.one.amount); if (t.acc) acc(t.acc); if (t.adj) for (const k of Object.keys(t.adj)) t.adj[k] = c(t.adj[k]); }
+  for (const t of x.trash) { if (t.rec) t.rec.amount = c(t.rec.amount); if (t.one) t.one.amount = c(t.one.amount); if (t.adj) for (const k of Object.keys(t.adj)) t.adj[k] = c(t.adj[k]); }
   return loadData(x);
 }
 
@@ -520,8 +506,7 @@ function currentMonth() {
 
 // Does a recurring item apply in month m?
 function applies(r, m) {
-  if (m < r.start || (r.end && m > r.end)) return false;
-  return (monthIndex(m) - monthIndex(r.start)) % r.every === 0;
+  return m >= r.start && (!r.end || m <= r.end);   // v9: alltid varje månad
 }
 
 // All rows for a month: recurring (with any adjustment) + one-offs.
@@ -538,11 +523,6 @@ function rowsForMonth(data, m) {
     if (o.month !== m) continue;
     rows.push({ id: o.id, kind: 'one', name: o.name, type: o.type, category: o.category, person: o.person, src: o.src || null,
       amount: o.amount, base: o.amount, adjusted: false });
-  }
-  for (const a of data.accounts || []) {   // v5: sparkontots sparande från lönen är en kostnad i kategorin Sparande
-    if (!a.pay || a.pay.from > m || (a.pay.end && a.pay.end < m)) continue;
-    rows.push({ id: a.id, kind: 'acc', name: a.name, type: 'expense', category: SAVINGS_CAT, person: null, src: null,
-      amount: a.pay.amount, base: a.pay.amount, adjusted: false });
   }
   return rows;
 }
@@ -564,61 +544,8 @@ function monthTotals(d, m) {
   return { ...t0, costs: t0.expense - t0.pre - t0.extra };   // costs: allt som lämnar lönekontot
 }
 
-// Kopiera avvikelser (2026-12-08): månadens engångsposter från `from` till `to` med nya id. Hoppar över "Kvar från förra
-// månaden", poster kopplade till sparkonton (src) och sådana som redan finns i `to` (samma namn och typ). Returnerar antal.
-function copyOneOffs(d, from, to) {
-  const has = new Set(d.oneOffs.filter((o) => o.month === to).map((o) => o.type + '|' + o.name));
-  const list = d.oneOffs.filter((o) => o.month === from && !o.src && o.name !== 'Kvar från förra månaden' && !has.has(o.type + '|' + o.name));
-  const room = MAX_ONEOFFS - d.oneOffs.length, add = list.slice(0, Math.max(0, room)).map((o) => ({ ...o, id: newId(), month: to }));
-  d.oneOffs.push(...add);
-  return add.length;
-}
-const copyableOneOffs = (d, from, to) => { const c = JSON.parse(JSON.stringify({ oneOffs: d.oneOffs.filter((o) => o.month === from || o.month === to) })); return copyOneOffs(c, from, to); };
-// Kostnader per kategori (2026-12-08) en månad, i hemvalutan: [{ category, amount }] störst först. Sparande och "Kvar från förra" räknas inte.
-function catCosts(d, m) {
-  const sum = {};
-  for (const r of rowsForMonth(d, m)) if (r.type === 'expense' && r.name !== 'Kvar från förra månaden' && r.category !== SAVINGS_CAT && r.amount > 0) sum[r.category] = (sum[r.category] || 0) + r.amount;
-  return Object.entries(sum).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
-}
-// Snitt per kategori de n månaderna före m som har några kostnader (heltal i ören). {} när ingen månad finns.
-function catAvg(d, m, n = 6) {
-  const sum = {}; let k = 0;
-  for (let i = 1; i <= 24 && k < n; i++) {
-    const c = catCosts(d, addMonths(m, -i));
-    if (!c.length) continue;
-    k++; for (const x of c) sum[x.category] = (sum[x.category] || 0) + x.amount;
-  }
-  for (const c in sum) sum[c] = Math.round(sum[c] / k);
-  return k ? sum : {};
-}
-// Över snittet (2026-12-08): mer än 20 % och minst 100 kr över snittet för kategorin.
-const overAvg = (amount, avg) => avg > 0 && amount > avg * 1.2 && amount - avg >= 10000;
 
 
-// Savings account balance at month m: the latest entered balance up to and including m.
-// Returns { amount, month } or null; prevBalance gives the one before that.
-function balanceAt(acc, m) {
-  const ms = Object.keys(acc.balances).filter((x) => x <= m).sort();
-  return ms.length ? { month: ms[ms.length - 1], amount: acc.balances[ms[ms.length - 1]] } : null;
-}
-// Beräknat saldo (2026-11-17): senast ifyllda saldo + de kopplade sparposternas belopp för varje månad efter det
-// (med månadens justeringar), omräknat till kontots valuta. estimated = inte ifyllt den månaden.
-function estBalance(d, acc, m) {
-  const cur = balanceAt(acc, m);
-  if (!cur) return null;
-  const feeds = acc.feeds || [];
-  if ((!feeds.length && !acc.pay) || cur.month === m) return { ...cur, estimated: false };
-  let amount = cur.amount, n = 0;
-  for (let x = addMonths(cur.month, 1); x <= m && n < 600; x = addMonths(x, 1), n++) {
-    for (const r of rowsForMonth(d, x)) if (feeds.includes(r.id)) amount += r.amount;
-    if (acc.pay && acc.pay.from <= x && (!acc.pay.end || acc.pay.end >= x)) amount += acc.pay.amount;   // från lönen (v5)
-  }
-  return { month: m, amount, estimated: amount !== cur.amount, from: cur.month };
-}
-function prevBalance(acc, m) {
-  const cur = balanceAt(acc, m);
-  return cur ? balanceAt(acc, addMonths(cur.month, -1)) : null;
-}
 
 function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

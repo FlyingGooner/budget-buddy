@@ -1,11 +1,12 @@
 {
   "bb.lang": "sv",
-  "bb.tab": "stats",
+  "bb.tab": "month",
   "bb.data": {
-    "version": 1, "settings": {}, "recurring": [], "oneOffs": [], "adjustments": {},
-    "accounts": [
-      { "id": "a1", "name": "Buffert", "balances": { "2026-10": 4500000, "2026-11": 5000000 } },
-      { "id": "a2", "name": "Aktier jobbet", "currency": "USD", "balances": { "2026-10": 1000000, "2026-11": 1250000 } }
+    "version": 9, "settings": {}, "oneOffs": [], "adjustments": {},
+    "recurring": [
+      { "id": "r1", "name": "Lön", "type": "income", "amount": 3500000, "category": "salary", "start": "2026-01" },
+      { "id": "r2", "name": "Hyra", "type": "expense", "amount": 900000, "category": "home", "start": "2026-01" },
+      { "id": "r3", "name": "Buffert", "type": "expense", "amount": 200000, "category": "savings", "start": "2026-01" }
     ]
   }
 }

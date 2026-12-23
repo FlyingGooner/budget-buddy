@@ -2,7 +2,6 @@
 // ---------- Export/import as text (U5) – nothing is saved before the user confirms ----------
 const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 let pendingImport = null;
-$('import-btn').addEventListener('click', () => openImport($('import-text').value));
 // Encrypted backup (U5, 2026-11-11): an envelope asks for the password, then the same checks as plain text.
 // ---------- Remembered backup password (U5) ----------
 // On by default: the password typed in the backup dialog (save or read) is kept under bb.pwd, so the next backup is one
@@ -168,7 +167,7 @@ function startImport(text) {
   pendingImport = r.data;
   const c = r.counts, d = r.data;
   const months = [...d.recurring.map((x) => x.start), ...d.oneOffs.map((x) => x.month), ...Object.keys(d.adjustments)].sort();
-  const parts = [`${c.recurring} återkommande poster`, `${c.oneOffs} engångsposter`, `${c.accounts} sparkonton`];
+  const parts = [`${c.recurring} återkommande poster`, `${c.oneOffs} engångsposter`];
   $('imp-sum').textContent = parts.join(', ') + (months.length ? `, ${monthLabel(months[0]).toLowerCase()}–${monthLabel(months[months.length - 1]).toLowerCase()}` : '')
     + (r.exported ? `. Exporterad ${r.exported}.` : '.') + (r.skipped ? ` ${r.skipped} ogiltiga hoppas över.` : '');
   $('import-dialog').showModal();
@@ -181,7 +180,6 @@ $('imp-ok').addEventListener('click', () => {
   const before = data;
   if (!store.set(CONFIG.storageKey, next)) { status('Kunde inte spara – lagringen är full eller blockerad. Inget ändrades.', true); return; }
   data = next;
-  $('import-text').value = '';
   render();
   snackbar('Data importerad', 'Ångra', () => { data = before; save(); });
 });
@@ -283,11 +281,8 @@ $('csv-export').addEventListener('click', () => {
   const rows = [];
   for (let m = months[0], i = 0; m <= last && i < 240; m = addMonths(m, 1), i++) {
     for (const r of rowsForMonth(data, m)) rows.push([m, r.name, tr(r.type === 'income' ? 'Inkomst' : 'Kostnad'), catName(r.category),
-      hasPeople() ? personName(r.person) : '', r.amount / 100, home(), tr(r.kind === 'rec' || r.kind === 'acc' ? 'Ja' : 'Nej'), r.adjusted ? tr('Ja') : '']);   // acc = kontots månadssparande
+      hasPeople() ? personName(r.person) : '', r.amount / 100, home(), tr(r.kind === 'rec' ? 'Ja' : 'Nej'), r.adjusted ? tr('Ja') : '']);
   }
-  // 2026-11-21: sparkontonas ifyllda värden – för analys i t.ex. Excel.
-  for (const a of data.accounts) for (const m of Object.keys(a.balances).sort())
-    rows.push([m, a.name, tr('Sparkonto'), tr('Värde'), '', a.balances[m] / 100, home(), '', '']);
   const text = Csv.build(['Månad', 'Namn', 'Typ', 'Kategori', 'Person', 'Belopp', 'Valuta', 'Återkommande', 'Ändrad denna månad'], rows);
   snackbar(Csv.download(`budget-buddy-${isoToday()}.csv`, text) ? 'CSV-filen laddas ner' : 'Kunde inte skapa filen', null, null, 3000);
 });

@@ -802,3 +802,4 @@ html:not([data-theme="chalk"]) .set-group-wrap > summary.set-group:has(> .sect-s
 .left-entry { margin: 8px 0 0; }
 .left-entry .link { padding: 6px 0; text-align: left; font-size: .875rem; }
 #ld-error:empty { display: none; }
+.add-pair { grid-template-columns: minmax(0, 1fr); }   /* 2026-12-23: Alla poster borttagen – Lägg till ensam och helbred */

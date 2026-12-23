@@ -3,29 +3,18 @@ const $id = (i) => document.getElementById(i);
 const stored = () => JSON.parse(localStorage.getItem('bb.data'));
 
 T.test('appen startar och visar version', () => { T.ok(/^v\d+\.\d+\.\d+$/.test($id('version').textContent), 'versionsetikett'); });
-T.test('sparpost med konto: Kontot › öppnar kontots ruta (2026-11-18)', async () => {
-  const a = data.accounts.find((x) => (x.feeds || []).length);
-  if (!a) return;
-  openRowDialog(rowsForMonth(data, month).find((r) => r.id === a.feeds[0]));
-  T.ok(!$id('rd-account').hidden, 'knappen Kontot › syns');
-  $id('rd-account').click();
-  await T.until(() => $id('acc-dialog').open, 'kontots ruta öppnades inte');
-  T.eq($id('ad-title').textContent, a.name);
-  $id('ad-cancel').click();
-  await T.until(() => !$id('acc-dialog').open);
-});
 // Imported data is saved normalised (loadData), the seed in localStorage is raw until the first save: compare normalised.
 const norm = (d) => JSON.stringify(loadData(d));
-T.test('ingen okrypterad export, inklistrad text importeras, med ångra', async () => {
+T.test('ingen okrypterad export, ingen inklistrad text (2026-12-23), okrypterad fil importeras, med ångra', async () => {
   T.ok(!$id('export-text') && !$id('export-btn'), 'textexporten finns kvar');
+  T.ok(!$id('import-text') && !$id('import-btn'), 'Klistra in text finns kvar');
   const txt = exportText(data, isoToday());   // an old unencrypted backup
   const before = stored();
-  $id('import-text').value = txt.replace('"Buffert"', '"Buffert 2"');
-  $id('import-btn').click();
+  pickFile([txt.replace('"Hyra"', '"Hyra 2"')]);
   await T.until(() => $id('import-dialog').open, 'bekräftelsedialog');
-  T.ok($id('imp-sum').textContent.includes('sparkonton'), 'sammanfattning');
+  T.ok($id('imp-sum').textContent.includes('återkommande poster'), 'sammanfattning');
   $id('imp-ok').click();
-  await T.until(() => stored().accounts.some((a) => a.name === 'Buffert 2'), 'importen sparades inte');
+  await T.until(() => stored().recurring.some((a) => a.name === 'Hyra 2'), 'importen sparades inte');
   $id('snack-action').click();
   await T.until(() => norm(stored()) === norm(before), 'ångra återställde inte');
 });
@@ -114,15 +103,13 @@ T.test('backup-fil: annan kod → lösenord, fel lösenord ändrar inget, Avbryt
   T.eq(localStorage.getItem('bb.data'), before);
   T.eq(savedPwd(), pwd, 'koden ändrades');
 });
-T.test('import: klistrad text med annan kod frågar efter lösenord, koden används sedan', async () => {
+T.test('import: fil med annan kod frågar efter lösenord, koden används sedan', async () => {
   const pwd = savedPwd();
-  $id('import-text').value = otherFile;
-  $id('import-btn').click();
+  pickFile([otherFile]);
   await T.real(T.until(() => $id('pw-dialog').open, 'ingen lösenordsdialog'));
   $id('pw-1').value = PW; $id('pw-ok').click();
   await T.real(T.until(() => $id('import-dialog').open, 'ingen bekräftelsedialog'));
   await closeImport();
-  $id('import-text').value = '';
   T.eq(savedPwd(), PW, 'koden från filen sparas');
   localStorage.setItem('bb.pwd', pwd); renderPwd();
 });
@@ -142,11 +129,10 @@ T.test('backup-fil: binärfil och fel app avvisas, inget ändras', async () => {
   }
   T.eq(localStorage.getItem('bb.data'), before);
 });
-T.test('import med fel text visar fel och ändrar inget', async () => {
+T.test('import av fil med fel text visar fel och ändrar inget', async () => {
   const before = localStorage.getItem('bb.data');
   $id('import-error').textContent = '';
-  $id('import-text').value = 'inte json';
-  $id('import-btn').click();
+  pickFile(['inte json']);
   await T.until(() => $id('import-error').textContent.length > 0, 'felmeddelande');
   T.ok(!$id('import-dialog').open, 'ingen dialog');
   T.eq(localStorage.getItem('bb.data'), before);
@@ -174,7 +160,7 @@ T.test('Radera all data: ligger sist i Data, Avbryt ändrar inget, Radera tömme
   T.ok(!dlg.open, 'Avbryt stängde inte');
   T.eq(localStorage.getItem('bb.data'), before, 'Avbryt ändrade data');
   btn.click(); $id('cd-ok').click();
-  await T.until(() => !stored().accounts.length, 'datan raderades inte');
+  await T.until(() => !stored().recurring.length, 'datan raderades inte');
 });
 T.test('Lösenordsgenerator: fyller båda fälten, Kopiera bara för genererat lösenord (U5)', async () => {
   const $id = (id) => document.getElementById(id);
@@ -213,15 +199,21 @@ T.test('Lägg till → Kostnad → Engång öppnar engångsrutan med typen vald 
   await T.until(() => $id('new-dialog').open, 'Ny inkomst öppnades inte');
   $id('nd-cancel').click(); await T.until(() => !$id('new-dialog').open);
 });
-T.test('Lägg till → Kopiera från förra månaden, med Ångra (2026-12-08)', async () => {
-  const prev = addMonths(month, -1), n0 = data.oneOffs.length;
-  data.oneOffs.push({ id: 'cp1', month: prev, name: 'Resa', type: 'expense', amount: 120000, category: 'other', person: null }); save();
-  $id('add-any').click(); await T.wait();
-  T.ok(!$id('add-copyprev').hidden && /1 engångspost/.test($id('add-copyprev-sub').textContent), 'knappen syns');
-  $id('add-copyprev').click(); await T.wait();
-  T.ok(stored().oneOffs.some((o) => o.month === month && o.name === 'Resa'), 'kopierad');
-  $id('snack-action').click(); await T.wait();
-  T.ok(!stored().oneOffs.some((o) => o.month === month && o.name === 'Resa'), 'Ångra');
-  data.oneOffs = data.oneOffs.filter((o) => o.id !== 'cp1'); save();
-  T.eq(data.oneOffs.length, n0);
+T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta, Hoppa över eller kategori på engång', async () => {
+  for (const id of ['all-items', 'all-dialog', 'acc-dialog', 'accpick-dialog', 'add-copyprev', 'rd-skip', 'rd-reset', 'rd-cat', 'f-every'])
+    T.ok(!$id(id), id + ' finns kvar');
+  T.ok(!$id('exp-form').elements.every, 'Hur ofta i Ny kostnad');
+  T.eq([...document.querySelectorAll('#add-dialog [data-step], #add-dialog [data-add]')].map((b) => b.dataset.step || b.dataset.add), ['income', 'expense']);
+  // Sparande är en vanlig kostnad: kategorin går att välja i Ny kostnad
+  focusAdd('expense'); await T.wait();
+  T.ok([...$id('exp-form').elements.category.options].some((o) => o.value === 'savings'), 'Sparande saknas bland kategorierna');
+  $id('nd-cancel').click(); await T.until(() => !$id('new-dialog').open);
+  // ny engångskostnad hamnar i Övrigt
+  openOnceDialog('expense'); await T.wait();
+  $id('rd-name').value = 'Resa'; $id('rd-amount').value = '1200';
+  $id('rd-save').click();
+  await T.until(() => stored().oneOffs.some((o) => o.name === 'Resa'), 'engångsposten sparades inte');
+  const o = stored().oneOffs.find((x) => x.name === 'Resa');
+  T.eq([o.category, o.month, o.amount], ['other', month, 120000]);
+  data.oneOffs = data.oneOffs.filter((x) => x.id !== o.id); save();
 });

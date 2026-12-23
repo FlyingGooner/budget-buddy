@@ -1,17 +1,15 @@
 // Unit tests for store.js (loaded as a classic script before this file). Run: tools\test.ps1 budget-buddy
 const rich = () => ({
-  version: 6,
-  settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [{ id: 'p1', name: 'Anna' }], startBalance: 1500000, startMonth: '2026-01',
+  version: DATA_VERSION,
+  settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [{ id: 'p1', name: 'Anna' }],
     catsV: CATS_V, rates: { USD: 1000, EUR: 1100, GBP: 1300, NOK: 100, DKK: 150 }, ratesDate: '2026-11-01', ratesOwn: true },
   recurring: [
-    { id: 'r1', name: 'Lön', type: 'income', amount: 3200000, category: 'salary', person: 'p1', every: 1, start: '2026-01', end: null },
-    { id: 'r2', name: 'Försäkring', type: 'expense', amount: 240000, category: 'other', person: null, every: 3, start: '2026-02', end: '2026-12' },
-    { id: 'r3', name: 'Spar', type: 'expense', amount: 400000, category: 'savings', person: null, every: 1, start: '2026-01', end: null },
+    { id: 'r1', name: 'Lön', type: 'income', amount: 3200000, category: 'salary', person: 'p1', start: '2026-01', end: null },
+    { id: 'r2', name: 'Försäkring', type: 'expense', amount: 240000, category: 'other', person: null, start: '2026-02', end: '2026-12' },
+    { id: 'r3', name: 'Spar', type: 'expense', amount: 400000, category: 'savings', person: null, start: '2026-01', end: null },
   ],
   oneOffs: [{ id: 'o1', month: '2026-11', name: 'Tandläkare', type: 'expense', amount: 95000, category: 'other', person: null }],
   adjustments: { '2026-11': { r2: 250000 } },
-  accounts: [{ id: 'a1', name: 'Buffert', currency: 'SEK', balances: { '2026-10': 4500000, '2026-11': 5000000 } },
-    { id: 'a2', name: 'Aktier', currency: 'USD', balances: {} }],
 });
 
 // ---- loadData: saved data is untrusted ----
@@ -28,26 +26,18 @@ T.test('loadData: ogiltiga poster släpps (belopp, id, typ, månad)', () => {
     { id: '__proto__', name: 'x', type: 'expense', amount: 5, category: 'other', every: 1, start: '2026-01' });
   T.eq(loadData(d).recurring.map((r) => r.id), ['r1', 'r2', 'r3']);
 });
-T.test('loadData: egna kurser bara med ratesOwn; konto i annan valuta räknas om till hemvalutan', () => {
-  const d = rich(); d.accounts[0].currency = 'BTC'; d.settings.ratesOwn = false;
-  const l = loadData(d);
-  T.eq('currency' in l.accounts[0], false);
-  T.eq(l.accounts[0].balances['2026-10'], 4500000);                     // okänd valuta = hemvalutan, ingen omräkning
-  T.eq(l.settings.rates, DEFAULT_RATES);
-  const r = loadData({ ...rich(), accounts: [{ id: 'a2', name: 'Aktier', currency: 'USD', balances: { '2026-10': 10000 } }] });
-  T.eq(r.accounts[0].balances['2026-10'], 100000);                      // 100 USD à 10 kr
-  T.eq(loadData(r).accounts[0].balances['2026-10'], 100000);            // bara en gång
-});
-T.test('loadData: max antal sparkonton', () => {
-  const d = rich(); d.accounts = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, name: 'K' + i, balances: {} }));
-  T.eq(loadData(d).accounts.length, MAX_ACCOUNTS);
+T.test('loadData: egna kurser bara med ratesOwn', () => {
+  const d = rich(); d.settings.ratesOwn = false;
+  T.eq(loadData(d).settings.rates, DEFAULT_RATES);
+  T.eq(loadData(rich()).settings.rates.USD, 1000);
 });
 
 // ---- Month maths ----
 T.test('addMonths över årsskifte', () => { T.eq(addMonths('2026-12', 1), '2027-01'); T.eq(addMonths('2026-01', -1), '2025-12'); });
-T.test('applies: varje kvartal och slutmånad', () => {
+T.test('applies: varje månad från start till slutmånad (v9)', () => {
   const r = loadData(rich()).recurring[1];
-  T.eq(['2026-02', '2026-03', '2026-05', '2026-11', '2027-02'].map((m) => applies(r, m)), [true, false, true, true, false]);
+  T.eq(['2026-01', '2026-02', '2026-03', '2026-12', '2027-01'].map((m) => applies(r, m)), [false, true, true, true, false]);
+  T.eq('every' in r, false);
 });
 T.test('rowsForMonth + totals: avvikelse, engångspost och sparande', () => {
   const t = totals(rowsForMonth(loadData(rich()), '2026-11'));
@@ -63,19 +53,13 @@ T.test('rowsForMonth + totals: avvikelse, engångspost och sparande', () => {
     const t3 = totals(rowsForMonth(d, '2026-03')); T.eq(t3.left, 0); T.eq(t3.savings, 150000);
     const r = loadData(unpackData(JSON.parse(JSON.stringify(packData(d))))); T.eq(r.recurring[0].src, 'pre'); T.eq(r.oneOffs[0].src, 'extra'); }
 });
-T.test('balanceAt/prevBalance för sparkonto', () => {
-  const a = loadData(rich()).accounts[0];
-  T.eq(balanceAt(a, '2026-12'), { month: '2026-11', amount: 5000000 });
-  T.eq(prevBalance(a, '2026-11'), { month: '2026-10', amount: 4500000 });
-  T.eq(balanceAt(a, '2026-09'), null);
-});
 
 // ---- Export/import (U5) ----
 T.test('export → import ger identisk data', () => {
   const d = loadData(rich());
   const r = importText(exportText(d, '2026-11-09'));
   T.eq(r.data, d);
-  T.eq(r.counts, { recurring: 3, oneOffs: 1, accounts: 2 });
+  T.eq(r.counts, { recurring: 3, oneOffs: 1 });
   T.eq(r.skipped, 0);
 });
 T.test('export är smal (nivå 1)', () => {
@@ -98,11 +82,11 @@ T.test('import av konstruerad text: bara giltiga poster, ingen förorening', () 
     recurring: [{ id: '__proto__', name: 'x', type: 'e', amount: 1, category: 'other', start: '2026-01' },
       { id: 'ok', name: '<img src=x onerror=alert(1)>', type: 'e', amount: 100, category: 'other', start: '2026-01' },
       { id: 'neg', name: 'x', type: 'e', amount: -1, category: 'other', start: '2026-01' }],
-    adjustments: { '__proto__': { ok: 5 } }, accounts: [{ id: 'a', name: 'x', currency: 'XXX' }] } }));
+    adjustments: { '__proto__': { ok: 5 } }, accounts: [{ id: '__proto__', name: 'x', pay: { amount: 5, from: '2026-01' } }] } }));
   T.eq(r.data.recurring.map((x) => x.id), ['ok']);
   T.eq(r.data.recurring[0].name, '<img src=x onerror=alert(1)>');
-  T.eq(r.skipped, 2);
-  T.eq('currency' in r.data.accounts[0], false);
+  T.eq(r.skipped, 3);   // två poster och kontot med ogiltigt id
+  T.eq('accounts' in r.data, false);
   T.eq(({}).ok, undefined);
 });
 T.test('styr- och riktningstecken tas bort ur namn', () => {
@@ -132,11 +116,11 @@ T.test('papperskorg: post med avvikelser tas bort och återställs med dem', () 
   const r = restoreItem(back, 0);
   T.eq(r.id, 'r2'); T.eq(back.trash, []); T.eq(back.adjustments, { '2026-11': { r2: 250000 } });
 });
-T.test('papperskorg: engångspost och sparkonto', () => {
+T.test('papperskorg: engångspost', () => {
   const d = loadData(rich());
-  trashItems(d, 'one', ['o1'], '2026-11-14'); trashItems(d, 'acc', ['a1'], '2026-11-14');
-  T.eq(d.oneOffs, []); T.eq(d.accounts.map((a) => a.id), ['a2']);
-  T.eq(restoreItem(d, 1).id, 'a1'); T.eq(restoreItem(d, 0).id, 'o1'); T.eq(d.trash, []);
+  trashItems(d, 'one', ['o1'], '2026-11-14');
+  T.eq(d.oneOffs, []);
+  T.eq(restoreItem(d, 0).id, 'o1'); T.eq(d.trash, []);
 });
 T.test('papperskorg: upptaget id får ett nytt, fullt ger fel', () => {
   const d = loadData(rich());
@@ -145,13 +129,13 @@ T.test('papperskorg: upptaget id får ett nytt, fullt ger fel', () => {
   const r = restoreItem(d, 0);
   T.ok(r.id !== 'r1'); T.eq(d.recurring.filter((x) => x.name === 'Lön').length, 2);
   const f = loadData(rich());
-  trashItems(f, 'acc', ['a1'], '2026-11-14');
-  for (let i = 0; f.accounts.length < MAX_ACCOUNTS; i++) f.accounts.push({ id: 'x' + i, name: 'x', currency: 'SEK', balances: {} });
+  trashItems(f, 'rec', ['r1'], '2026-11-14');
+  for (let i = 0; f.recurring.length < MAX_RECURRING; i++) f.recurring.push({ ...f.recurring[0], id: 'x' + i });
   T.ok(restoreItem(f, 0).error); T.eq(f.trash.length, 1);
 });
 T.test('papperskorg: rensas efter 30 dagar, skräp släpps', () => {
   const d = loadData(rich());
-  trashItems(d, 'one', ['o1'], '2026-10-14'); trashItems(d, 'acc', ['a1'], '2026-10-16');
+  trashItems(d, 'one', ['o1'], '2026-10-14'); trashItems(d, 'rec', ['r2'], '2026-10-16');
   T.eq(purgeTrash(d, '2026-11-14'), 1); T.eq(d.trash.length, 1);
   const bad = loadData({ ...rich(), trash: [null, { d: 'x', one: {} }, { d: '2026-11-01', rec: { id: 'bad id!' } }, { d: '2026-11-01' }] });
   T.eq(bad.trash, []);
@@ -172,33 +156,27 @@ T.test('sortering: poster, riktning och validering', () => {
   T.eq(nextSort('a-', 'a'), 'a+'); T.eq(nextSort('a-', 'n'), 'n+'); T.eq(nextSort('n+', 'a'), 'a-');
   T.eq(importText(exportText(loadData({ ...rich(), settings: { ...rich().settings, sort: 'n+' } }), '2026-11-14')).data.settings.sort, 'a-', 'inte i exporten');
 });
-T.test('hemvaluta: changeHome räknar om budgetbelopp och sparkonton; följer med i exporten', () => {
+T.test('hemvaluta: changeHome räknar om alla belopp; följer med i exporten', () => {
   const d = loadData(rich());
   T.eq(d.settings.home, 'SEK');
   const e = changeHome(d, 'EUR');
   T.eq(e.settings.home, 'EUR');
   d.recurring.forEach((r, i) => T.eq(e.recurring[i].amount, Math.round(r.amount * 100 / 1100)));
-  const s = loadData({ ...rich(), accounts: [{ id: 'a1', name: 'Spar', balances: { '2026-10': 550000 }, pay: { amount: 110000, from: '2026-10' } }] });
-  const se = changeHome(s, 'EUR').accounts[0];
-  T.eq([se.pay.amount, se.balances['2026-10']], [10000, 50000]);
+  T.eq(e.adjustments['2026-11'].r2, Math.round(250000 * 100 / 1100));
   T.eq(changeHome(e, 'SEK').settings.home, 'SEK');
-  const x = importText(exportText(changeHome(s, 'EUR'), '2026-11-15')).data;
-  T.eq([x.settings.home, x.accounts[0].balances['2026-10']], ['EUR', 50000]);   // v8-export: kontot i hemvalutan, ingen ny omräkning
+  T.eq(importText(exportText(e, '2026-11-15')).data.settings.home, 'EUR');
   T.eq(loadData({ settings: { home: 'XYZ' } }).settings.home, 'SEK', 'okänd valuta → SEK');
 });
-T.test('sparkonto: kopplad sparpost räknar upp saldot varje månad och följer med i exporten', () => {
-  const d = loadData({ recurring: [{ id: 's1', name: 'ISK', type: 'expense', amount: 300000, category: 'savings', start: '2026-01' }],
-    accounts: [{ id: 'a1', name: 'Buffert', balances: { '2026-09': 1000000 }, feeds: ['s1', 'nope'] }] });
-  T.eq(d.accounts[0].feeds, ['s1'], 'okända id tas bort');
-  T.eq(estBalance(d, d.accounts[0], '2026-09').amount, 1000000);
-  T.eq(estBalance(d, d.accounts[0], '2026-11').amount, 1600000);
-  T.eq(estBalance(d, d.accounts[0], '2026-11').estimated, true);
-  T.eq(estBalance(d, d.accounts[0], '2026-08'), null);
-  T.eq(importText(exportText(d, '2026-11-17')).data.accounts[0].feeds, ['s1']);
-});
-T.test('sparkonto: sparmål, före lön, insättningar och dolt tas bort (2026-12-23)', () => {
-  const d = loadData({ accounts: [{ id: 'a1', name: 'Barnen', balances: {}, hidden: true, goal: { amount: 5 }, pre: { amount: 5, from: '2026-01' }, deposits: { '2026-01': 5 } }] });
-  T.eq(Object.keys(d.accounts[0]).sort(), ['balances', 'feeds', 'id', 'name']);
+T.test('v9: sparkonton blir återkommande sparande, saldona försvinner', () => {
+  const d = loadData({ version: 8, recurring: [{ id: 'i1', name: 'Lön', type: 'income', amount: 3000000, category: 'salary', start: '2026-01' }],
+    accounts: [{ id: 'a1', name: 'Buffert', balances: { '2026-09': 1000000 }, pay: { amount: 200000, from: '2026-03', end: '2027-02' } },
+      { id: 'a2', name: 'Barnen', balances: { '2026-09': 5 } }, { id: 'bad id', name: 'X', pay: { amount: 1, from: '2026-01' } }] });
+  T.eq('accounts' in d, false);
+  const s = d.recurring.find((r) => r.name === 'Buffert');
+  T.eq([s.type, s.category, s.amount, s.start, s.end], ['expense', 'savings', 200000, '2026-03', '2027-02']);
+  T.eq(d.recurring.length, 2);
+  const t = monthTotals(d, '2026-11'); T.eq([t.savings, t.left], [200000, 2800000]);   // Efter räkningar som förut
+  T.eq(loadData(d), d);
 });
 
 T.test('shiftMonths flyttar alla månader ett steg bakåt', () => {
@@ -234,32 +212,27 @@ T.test('v7: lönedag och stängda månader borttagna', () => {
   const now = new Date();
   T.eq(currentMonth(), `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);   // alltid kalendermånad
 });
-T.test('v5: sparpost från lönen flyttas till kontot, Efter räkningar oförändrat', () => {
-  const raw = { version: 4, recurring: [
-    { id: 'l1', name: 'Lön', type: 'income', amount: 6000000, category: 'salary', every: 1, start: '2026-01' },
-    { id: 's1', name: 'Avanza', type: 'expense', amount: 200000, category: 'savings', every: 1, start: '2026-01' },
-    { id: 's2', name: 'Barnen', type: 'expense', amount: 100000, category: 'savings', every: 1, start: '2026-01' }],
-    accounts: [{ id: 'a1', name: 'Avanza', balances: { '2026-10': 700000 }, feeds: ['s1'] }] };
-  const before = monthTotals(loadData({ ...raw, version: DATA_VERSION }), '2026-11').left;   // utan flytt
-  const d = loadData(raw);
-  T.eq(d.version, DATA_VERSION);
-  T.eq(d.recurring.map((r) => r.id), ['l1']);
-  T.eq(d.accounts.map((a) => [a.name, a.pay?.amount]), [['Avanza', 200000], ['Barnen', 100000]]);
-  T.eq(monthTotals(d, '2026-11').left, before);
-  T.eq(rowsForMonth(d, '2026-11').filter((r) => r.kind === 'acc').length, 2);
+T.test('v9: Hur ofta borttaget – kostnad var 3:e månad blir engångsposter med sina justeringar', () => {
+  const now = currentMonth(), m = (n) => addMonths(now, n);
+  const d = loadData({ version: 8, recurring: [
+    { id: 'q1', name: 'Försäkring', type: 'expense', amount: 300000, category: 'other', person: null, every: 3, start: m(-30), end: null },
+    { id: 'y1', name: 'Bil', type: 'expense', amount: 500000, category: 'other', every: 12, start: m(-5), end: m(-1) },
+    { id: 'm1', name: 'Hyra', type: 'expense', amount: 900000, category: 'home', every: 1, start: m(-5) },
+    { id: 'i1', name: 'Lön', type: 'income', amount: 100, category: 'salary', every: 3, start: m(-5) }],
+    adjustments: { [m(0)]: { q1: 350000 }, [m(-3)]: { q1: 0 } } });
+  T.eq(d.recurring.map((r) => r.id), ['m1', 'i1']);                          // inkomster var redan varje månad
+  const q = d.oneOffs.filter((o) => o.name === 'Försäkring').map((o) => [o.month, o.amount]);
+  T.eq(q, [[m(-24), 300000], [m(-21), 300000], [m(-18), 300000], [m(-15), 300000], [m(-12), 300000], [m(-9), 300000],
+    [m(-6), 300000], [m(0), 350000], [m(3), 300000], [m(6), 300000], [m(9), 300000], [m(12), 300000]]);   // 2 år bakåt, 1 år fram, 0 = hoppades över
+  T.eq(d.oneOffs.filter((o) => o.name === 'Bil').map((o) => o.month), [m(-5)]);
+  T.eq(Object.keys(d.adjustments), [], 'justeringarna ligger i engångsposterna');
+  T.eq(new Set(d.oneOffs.map((o) => o.id)).size, d.oneOffs.length, 'unika id');
+  T.eq(loadData(d), d);
 });
-T.test('v5: värdet räknas upp med från lönen och följer med i exporten', () => {
-  const d = loadData({ version: DATA_VERSION, accounts: [{ id: 'a1', name: 'Fond', balances: { '2026-11': 700000 },
-    pay: { amount: 200000, from: '2026-01' } }] });
-  T.eq(estBalance(d, d.accounts[0], '2026-11').amount, 700000);
-  T.eq(estBalance(d, d.accounts[0], '2026-12').amount, 900000);
-  const t = monthTotals(d, '2026-12'); T.eq([t.costs, t.savings, t.left], [200000, 200000, -200000]);
-  const r = loadData(unpackData(JSON.parse(JSON.stringify(packData(d))))); T.eq(r.accounts[0].pay, d.accounts[0].pay);
-});
-T.test('v5: export utan version uppgraderas vid import', () => {
+T.test('v5/v9: export utan version uppgraderas vid import', () => {
   const p = { recurring: [{ id: 's1', name: 'Spar', type: 'e', amount: 100000, category: 'savings', start: '2026-01' }] };
   const d = loadData(unpackData(p));
-  T.eq(d.recurring.length, 0); T.eq(d.accounts[0].pay.amount, 100000);
+  T.eq(d.recurring.map((r) => [r.name, r.amount, r.category]), [['Spar', 100000, 'savings']]);
 });
 
 T.test('v6: kategorin Försäkringskassan byter namn, ett eget namn behålls', () => {
@@ -285,37 +258,22 @@ T.test('kreditkort borttaget: kortposter blir vanliga kostnader, kategorin Kredi
   T.eq(imp.settings.categories.some((c) => c.id === 'card'), true);
 });
 
-T.test('shiftMonths flyttar även kontonas sparande och papperskorgen', () => {
-  const d = loadData({ version: 6, recurring: [{ id: 'r1', name: 'Hyra', type: 'expense', amount: 100, category: 'home', every: 1, start: '2026-11' }],
-    accounts: [{ id: 'a1', name: 'Spar', currency: 'SEK', balances: { '2026-11': 1000 }, pay: { amount: 200, from: '2026-11', end: '2027-02' } }],
-    trash: [{ d: '2026-11-20', rec: { id: 'r2', name: 'Gym', type: 'expense', amount: 30, category: 'other', every: 1, start: '2026-11' }, adj: { '2026-12': 40 } }] });
+T.test('shiftMonths flyttar även papperskorgen', () => {
+  const d = loadData({ recurring: [{ id: 'r1', name: 'Hyra', type: 'expense', amount: 100, category: 'home', start: '2026-11' }],
+    trash: [{ d: '2026-11-20', rec: { id: 'r2', name: 'Gym', type: 'expense', amount: 30, category: 'other', start: '2026-11' }, adj: { '2026-12': 40 } }] });
   shiftMonths(d, -1);
-  const a = d.accounts[0];
-  T.eq([a.pay.from, a.pay.end, Object.keys(a.balances)[0]], ['2026-10', '2027-01', '2026-10']);
   T.eq([d.trash[0].rec.start, Object.keys(d.trash[0].adj)[0]], ['2026-10', '2026-11']);
 });
-T.test('papperskorg: borttaget sparkonto behåller sina kopplade poster efter omladdning', () => {
-  const d = loadData(rich());
-  const r = d.recurring[0];
-  d.accounts = [{ id: 'a1', name: 'Spar', currency: 'SEK', balances: {}, feeds: [r.id], hidden: false }];
-  trashItems(d, 'acc', ['a1'], '2026-11-20');
-  const back = loadData(JSON.parse(JSON.stringify(d)));
-  T.eq(back.trash[0].acc.feeds, [r.id]);
-  T.eq(restoreItem(back, 0).feeds, [r.id]);
-});
-T.test('kopiera avvikelser, kostnader per kategori och över snittet (2026-12-08)', () => {
-  const d = loadData(rich());
-  d.oneOffs.push({ id: 'o2', month: '2026-11', name: 'Kvar från förra månaden', type: 'income', amount: 100, category: 'income-other', person: null });
-  T.eq(copyableOneOffs(d, '2026-11', '2026-12'), 1, 'förhandsräkning ändrar inget');
-  T.eq(d.oneOffs.length, 2);
-  T.eq(copyOneOffs(d, '2026-11', '2026-12'), 1, 'Tandläkare, inte Kvar från förra');
-  const c = d.oneOffs.find((o) => o.month === '2026-12');
-  T.ok(c && c.name === 'Tandläkare' && c.id !== 'o1', 'ny post med nytt id');
-  T.eq(copyOneOffs(d, '2026-11', '2026-12'), 0, 'inga dubbletter');
-  const cc = catCosts(d, '2026-11');
-  T.ok(!cc.some((x) => x.category === 'savings'), 'sparande räknas inte');
-  T.eq(cc.find((x) => x.category === 'other').amount, 250000 + 95000, 'justerad försäkring + tandläkare');
-  T.ok(overAvg(30000, 20000) && !overAvg(21000, 20000) && !overAvg(5000, 3000), 'över snittet: 20 % och minst 100 kr');
-  const avg = catAvg(d, '2026-12');
-  T.ok(avg.other > 0, 'snitt för Övrigt');
+T.test('v9: tillverkad gammal backup migreras snabbt, id håller sig inom 40 tecken, papperskorgens kvartalspost släpps', () => {
+  const t0 = Date.now();
+  const rec = Array.from({ length: 21000 }, (_, i) => ({ id: 'x' + i, name: 'x', type: 'expense', amount: 0, category: 'other', every: 2, start: '1900-01' }));
+  loadData({ version: 8, recurring: rec });
+  T.ok(Date.now() - t0 < 1500, 'migreringen tog ' + (Date.now() - t0) + ' ms');
+  const long = 'a'.repeat(40);
+  const d = loadData({ version: 8, recurring: [{ id: long, name: 'Q', type: 'expense', amount: 5, category: 'other', every: 3, start: currentMonth() }],
+    oneOffs: [{ id: ('o' + long).slice(0, 33) + currentMonth().replace('-', ''), month: '2026-01', name: 'krock', type: 'expense', amount: 1, category: 'other' }],
+    trash: [{ d: '2026-12-20', rec: { id: 'tq', name: 'Kvartal', type: 'expense', amount: 9, category: 'other', every: 3, start: '2026-01' } },
+      { d: '2026-12-20', rec: { id: 'tm', name: 'Gym', type: 'expense', amount: 9, category: 'other', every: 1, start: '2026-01' } }] });
+  T.eq(d.oneOffs.filter((o) => o.name === 'Q').length, 5, 'id-krock får nytt giltigt id');
+  T.eq(d.trash.map((t) => t.rec.id), ['tm']);
 });
