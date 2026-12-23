@@ -8,8 +8,8 @@ const TABS = ['month', 'stats', 'settings'];   // 2026-11-18: Poster borttagen  
 const $ = (id) => document.getElementById(id);
 
 let data = loadData(store.get(CONFIG.storageKey));
-// Aktuell månad i appen (2026-11-17): är nu-månaden redan stängd (man stänger dagen före lön) gäller nästa månad.
-const activeMonth = () => { const c = currentMonth(); return data.closed && Object.hasOwn(data.closed, c) ? addMonths(c, 1) : c; };
+// Aktuell månad i appen: kalendermånaden (2026-12-23: Stäng månad och Lönedag borttagna).
+const activeMonth = () => currentMonth();
 let month = activeMonth();
 let overviewStart = activeMonth();
 let dialogRow = null;     // row in the month dialog (null = new one-off)
@@ -67,17 +67,11 @@ const monthFmt = new Intl.DateTimeFormat('sv-SE', { month: 'long', year: 'numeri
 const monthShort = new Intl.DateTimeFormat('sv-SE', { month: 'short' });
 const toDate = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1); };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-// Med lönedag (payday > 1, 2026-11-17): budgetmånaden heter efter vad pengarna används till – lönen den 25 november
-// är "December". Datan ligger kvar under lönemånaden (nyckeln), bara namnet flyttas en månad. monthSpan ger datumen.
-const paySplit = () => data?.settings?.payday > 1;
 const shortOf = (m) => monthShort.format(toDate(m)).replace('.', '');
-const named = (m) => (paySplit() ? addMonths(m, 1) : m);
-const monthLabel = (m) => cap(monthFmt.format(toDate(named(m))));
-const monthShortLabel = (m) => cap(shortOf(named(m)));
-const monthShortYear = (m) => `${monthShortLabel(m)} ${named(m).slice(2, 4)}`;   // 2026-11-21: året följer namnet (nyckel 2026-12 = Jan 27)
-const monthSpan = (m) => { const p = data.settings.payday; return `${p} ${shortOf(m)} – ${p - 1} ${shortOf(addMonths(m, 1))}`; };
-// Rubrik med datumspann under (bara med lönedag).
-const monthTitle = (m) => (paySplit() ? [monthLabel(m), el('small', { class: 'm-span', text: monthSpan(m) })] : [monthLabel(m)]);
+const monthLabel = (m) => cap(monthFmt.format(toDate(m)));
+const monthShortLabel = (m) => cap(shortOf(m));
+const monthShortYear = (m) => `${monthShortLabel(m)} ${m.slice(2, 4)}`;
+const monthTitle = (m) => [monthLabel(m)];
 
 // Parse "1 234,50" / "1234.5" → öre (integer, no floats). null if invalid.
 function parseKr(s) {

@@ -795,3 +795,7 @@ main, .topbar { padding-left: 0; padding-right: 0; }
 @media (min-width: 700px) { html:not([data-theme="chalk"]) body > .topbar { max-width: 672px; margin: 0 auto; }   /* 640 + 2 × 16 px inre marginal = brandet i linje med korten */ }
 /* 2026-12-18: bred skärm – undertexten står intill pilen till höger, inte mitt i raden. */
 html:not([data-theme="chalk"]) .set-group-wrap > summary.set-group:has(> .sect-sub)::after { margin-left: 0; }
+
+/* 2026-12-23: Kvar från förra månaden överst i Månad */
+.prev-left { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--outline-variant); font-size: .9375rem; color: var(--on-surface-variant); display: flex; justify-content: space-between; gap: 8px; }
+.prev-left strong { font-weight: 600; font-variant-numeric: tabular-nums; }

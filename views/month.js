@@ -2,10 +2,10 @@
 // ---------- Month view ----------
 function markers(r) {
   return el('span', { class: 'markers', 'aria-hidden': 'true' },
-    r.kind === 'rec' ? '↻' : r.kind === 'carry' ? '⇢' : '★', r.adjusted ? '✎' : null);
+    r.kind === 'rec' ? '↻' : '★', r.adjusted ? '✎' : null);
 }
 function rowLabel(r) {
-  const bits = [r.kind === 'rec' ? 'återkommande' : r.kind === 'carry' ? 'från stängningen av förra månaden' : 'avvikelse'];
+  const bits = [r.kind === 'rec' ? 'återkommande' : 'avvikelse'];
   if (r.adjusted) bits.push('justerad denna månad');
   return bits.join(', ');
 }
@@ -13,38 +13,17 @@ function rowLabel(r) {
 function monthRow(r) {
   const li = el('li', { class: 'row' });
   li.append(el('button', { type: 'button', class: 'row-main', 'aria-label': `${r.name}, ${kr(r.amount)}, ${rowLabel(r)}. Ändra`,
-    on: { click: () => (r.kind === 'carry' ? setMonth(addMonths(month, -1)) : r.kind === 'acc' ? openAccDialog(data.accounts.find((a) => a.id === r.id)) : openRowDialog(r)) } },
+    on: { click: () => (r.kind === 'acc' ? openAccDialog(data.accounts.find((a) => a.id === r.id)) : openRowDialog(r)) } },
     el('span', { class: 'row-name' }, el('span', { text: r.name }), el('span', { class: 'row-sub', text: subLine(r) })),
     el('span', { class: 'amount', text: kr(r.amount) }), markers(r)));
   return li;
 }
 
-// Ostängda månader (2026-11-17): flera månader kan vara öppna. Har man börjat stänga månader påminns man om
-// tidigare månader (från den första stängda) som inte är stängda – tryck för att gå dit och stänga.
-function unclosedMonths() {
-  const ms = Object.keys(data.closed).sort();
-  if (!ms.length) return [];
-  const out = [];
-  for (let x = ms[0]; x < activeMonth() && out.length < 24; x = addMonths(x, 1)) {
-    const t = monthTotals(data, x);
-    if (!t.closed && (t.income || t.expense)) out.push(x);
-  }
-  return out;
-}
-function renderOpenMonths() {
-  const open = unclosedMonths().filter((m) => m !== month);
-  $('open-months').hidden = !open.length;
-  fill($('open-months'), open.length ? [el('span', { text: open.length === 1 ? 'Inte stängd:' : 'Inte stängda:' }),
-    ...open.slice(-4).map((m) => el('button', { type: 'button', class: 'om-chip', text: (named(m).slice(0, 4) !== named(activeMonth()).slice(0, 4) ? monthShortYear(m) : monthShortLabel(m)),
-      'aria-label': `Gå till ${monthLabel(m)} och stäng den`, on: { click: () => setMonth(m) } }))] : null);
-}
-
 function renderMonth() {
-  renderOpenMonths();
   $('month-title').replaceChildren(...monthTitle(month));
   // 2026-11-18: störst belopp först, lika belopp i bokstavsordning – samma ordning i alla kort och i Alla poster.
   const rows = rowsForMonth(data, month).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'sv'));
-  const t = monthTotals(data, month);   // stängd månad: left = faktiskt kvar
+  const t = monthTotals(data, month);
   const bal = balanceAfter(data, month);
 
   const income = rows.filter((r) => r.type === 'income');
@@ -67,7 +46,7 @@ function renderMonth() {
           step('1', 'Lägg in nettolönen och andra inkomster.'),
           step('2', 'Lägg in räkningarna – hyra, el, försäkringar …'),
           step('3', 'Se vad som blir kvar varje månad – och hur mycket du sparar.')),
-      // 2026-11-18: posterna börjar först nästa månad (t.ex. efter att lönedag valts) – erbjud att flytta dem hit.
+      // 2026-11-18: posterna börjar först nästa månad – erbjud att flytta dem hit.
       any && month === activeMonth() && rowsForMonth(data, addMonths(month, 1)).length ? el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'btn filled', text: `Börja posterna i ${monthLabel(month).toLowerCase()}`,
           on: { click: () => withUndo('Posterna flyttades en månad bakåt', () => { shiftMonths(data, -1); data = loadData(data); }) } })) : null,
@@ -82,35 +61,24 @@ function renderMonth() {
   barFill.style.width = pct + '%'; // CSSOM, allowed by CSP
   // Mer synligt (2026-11-17): fördelning av inkomsten (kostnader / sparande / kvar), jämförelse med förra månaden, saldo.
   const prevT = monthTotals(data, addMonths(month, -1));
-  const varSpend = t.closed ? Math.max(0, t.planned - t.left) : 0;   // rörliga utgifter = planerat − faktiskt
-  const fc = forecast(data, month);
-  // 2026-11-21: jämför lika med lika – kvar på kontot bara när båda månaderna är stängda, annars efter räkningar.
-  const both = t.closed && prevT.closed, plan = (x) => (x.closed ? x.planned : x.left);
-  const delta = (both ? t.left - prevT.left : plan(t) - plan(prevT)), hasPrev = prevT.income || prevT.expense;
+  const delta = t.left - prevT.left, hasPrev = prevT.income || prevT.expense;
   const savPay = t.savings - (t.pre || 0) - (t.extra || 0);   // bara sparande från lönen syns i stapeln (2026-11-21)
-  const base = Math.max(t.income, t.costs + varSpend, 1);
+  const base = Math.max(t.income, t.costs, 1);
   const seg = (cls, v, label) => { const x = el('span', { class: 'seg ' + cls, title: label }); x.style.width = Math.max(0, (v / base) * 100) + '%'; return x; };
-  // 2026-11-21: öppen månad = vad som finns efter räkningar och sparande; stängd = det som faktiskt fanns kvar på kontot.
-  const leftWord = t.closed ? 'Kvar på kontot' : 'Efter räkningar';
+  const leftWord = 'Efter räkningar';
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
-  fill($('summary'), fold('kvar', [el('h2', { text: leftWord }),
-    // 2026-11-21: liten ruta till höger med dagar till lön (färgad när det är dags att stänga), i stället för den stora raden.
-    el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) }), t.closed ? null : payChip()),
-    t.closed ? closeLine(t) : null,
+  // 2026-12-23: överst det som blev kvar förra månaden (efter räkningar), t.ex. "Kvar från december: +32 744 kr" i januari.
+  const prevName = new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(addMonths(month, -1)));
+  fill($('summary'), fold('kvar', [hasPrev ? el('p', { class: 'prev-left' }, el('span', { text: `Kvar från ${prevName}:` }),
+      el('strong', { class: prevT.left < 0 ? 'neg' : 'pos', text: kr(prevT.left, true) })) : null,
+    el('h2', { text: leftWord }),
+    el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
     // 2026-11-18: beloppen står i korten nedan – här bara jämförelsen, stapeln och färgernas namn.
     hasPrev && delta ? el('p', { class: 'delta ' + (delta < 0 ? 'neg' : 'pos'), text: `${delta > 0 ? '▲' : '▼'} ${kr(Math.abs(delta))} mot ${monthShortLabel(addMonths(month, -1)).toLowerCase()}` }) : null,
     el('div', { class: 'segbar', role: 'img', 'aria-label': `Av inkomsten: kostnader ${kr(t.costs - savPay)}, sparande ${kr(savPay)}, ${leftWord.toLowerCase()} ${kr(Math.max(0, t.left))}` },
-      seg('s-exp', t.costs - savPay, 'Kostnader'), seg('s-sav', savPay, 'Sparande'), seg('s-var', varSpend, 'Rörligt'), seg('s-left', Math.max(0, t.left), leftWord)),
-    el('div', { class: 'lgds' }, legend('s-exp', 'Kostnader'), savPay ? legend('s-sav', 'Sparande') : null, varSpend ? legend('s-var', 'Rörligt') : null,
+      seg('s-exp', t.costs - savPay, 'Kostnader'), seg('s-sav', savPay, 'Sparande'), seg('s-left', Math.max(0, t.left), leftWord)),
+    el('div', { class: 'lgds' }, legend('s-exp', 'Kostnader'), savPay ? legend('s-sav', 'Sparande') : null,
       t.left > 0 ? legend('s-left', leftWord) : null),
-    // 2026-11-21: förra månadens kvar (faktiskt om den är stängd) – för att följa ekonomin över tid.
-    // 2026-11-21: prognos på samma rad; tryck för förklaringen.
-    // 2026-11-21: en rad var – " · " mellan dem bröts fult på telefonen.
-    hasPrev || fc ? el('div', { class: 'muted small prev-fc' },
-      hasPrev ? el('span', { text: `${prevT.closed ? 'Kvar på kontot' : 'Efter räkningar'} i ${monthShortLabel(addMonths(month, -1)).toLowerCase()}: ${kr(prevT.left, true)}` }) : null,
-      fc ? el('button', { type: 'button', class: 'link', 'aria-expanded': String(fcOpen), text: `Kvar vid stängning: ≈ ${kr(fc.left, true)}`,
-        on: { click: (e) => { e.preventDefault(); e.stopPropagation(); fcOpen = !fcOpen; renderMonth(); } } }) : null) : null,
-    fc && fcOpen ? el('p', { class: 'muted small', text: fcText(fc) }) : null,
     bal == null ? null : el('p', { class: 'muted small', text: `Saldo efter månaden: ${kr(bal)}` })],
     perPerson(rows)));
 
@@ -124,12 +92,9 @@ function renderMonth() {
   const savedParts = [fromPay ? `${kr(fromPay)} från lönen` : null, t.pre ? `${kr(t.pre)} före lön` : null, t.extra ? `${kr(t.extra)} utöver` : null].filter(Boolean);
   // 2026-11-21: inkomster och kostnader i samma kort, två rader som fälls ut var för sig.
   fill($('income-card'), fold('inc',
-    el('h2', { class: 'split' }, el('span', {}, 'Inkomster ', el('small', { class: 'netto', text: '(netto)' }), payNote() ? el('small', { class: 'netto', text: ' · ' }) : null, payNote() ? el('small', { class: 'netto', text: payNote() }) : null), el('span', { text: kr(t.income) })),
+    el('h2', { class: 'split' }, el('span', {}, 'Inkomster ', el('small', { class: 'netto', text: '(netto)' })), el('span', { text: kr(t.income) })),
     income.length ? el('ul', { class: 'list' }, income.map(monthRow))
-      : emptyMsg('Inga inkomster den här månaden.', 'Lägg till', 'income'),
-    // 2026-11-21: kvar från förra månaden kan fyllas i för hand (t.ex. första månaden, före någon stängning).
-    income.some((r) => r.kind === 'carry' || r.name === CARRY_NAME) ? null
-      : el('p', { class: 'carry-add' }, el('button', { type: 'button', class: 'link', text: '+ Kvar från förra månaden', on: { click: openCarryDialog } }))),
+      : emptyMsg('Inga inkomster den här månaden.', 'Lägg till', 'income')),
     fold('exp',
     el('h2', { class: 'split' }, el('span', { text: 'Kostnader' }),
       el('span', { text: kr(costs) })),   // hopfällt: bara summan (2026-11-21)
@@ -141,8 +106,6 @@ function renderMonth() {
       el('h2', { class: 'split ie-total' }, el('span', { text: 'Efter räkningar' }), el('span', { class: t.left < 0 ? 'neg' : null, text: kr(t.left, true) })),
       t.savings ? el('p', { class: 'ie-sav muted' }, `Sparat i månaden: ${kr(t.savings)} (${pctSaved} %)` + (savedParts.length > 1 ? ` – ${savedParts.join(', ')}` : '')) : null));
   $('expense-card').hidden = true;
-  const cb = $('close-month');   // 2026-11-21: Stäng månad som knapp bredvid Lägg till / Alla poster
-  if (cb) { cb.hidden = month > activeMonth() && !t.closed; cb.textContent = t.closed ? '🔓 Ändra' : '🔒 Stäng'; cb.setAttribute('aria-label', t.closed ? 'Ändra / öppna igen' : 'Stäng månad'); cb.onclick = openCloseDialog; $('add-pair').classList.toggle('three', !cb.hidden); }
   renderSavingsCard(saving, t);
 }
 
@@ -209,50 +172,6 @@ function goalLine(a) {
   return el('div', { class: 'sv-goal' + (g.reached ? ' done' : '') }, el('span', { class: 'bar' }, f), el('small', { text }));
 }
 
-// Stäng månaden (2026-11-17): skriv in vad som faktiskt var kvar dagen före nästa lön. Ersätter planerat kvar i Historik och saldo.
-function closeLine(t) {
-  const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knappen ligger i rubriken (summary)
-  if (t.closed) return el('p', { class: 'close-line' }, el('span', { text: `✓ Stängd · efter räkningar ${kr(t.planned, true)}` }));   // knappen ligger bredvid Lägg till (2026-11-21)
-  if (month > activeMonth()) return null;
-  // 2026-11-18: när ska månaden stängas? Lugn text långt innan, färg 3 dagar innan, tydlig påminnelse när dagen har kommit.
-  const iso = closeIso(), days = Math.round((new Date(iso + 'T12:00') - new Date(isoToday() + 'T12:00')) / 864e5);
-  const lvl = days <= 0 ? 'due' : days <= 3 ? 'soon' : 'later';
-  const when = days === 0 ? 'i dag' : days === 1 ? 'i morgon' : days > 0 ? `om ${days} dagar` : null;
-  const text = lvl === 'due' ? (days === 0 ? 'Dags att stänga månaden i dag – hur mycket finns kvar?' : `Dags att stänga månaden – hur mycket fanns kvar ${dayLabel(iso)}?`)
-    : lvl === 'soon' ? `Snart dags: stäng månaden ${dayLabel(iso)} (${when})` : `Stäng månaden ${dayLabel(iso)} · ${when}`;
-  // 2026-11-21: texten står kvar här, själva knappen Stäng månad ligger bredvid Lägg till.
-  return el('p', { class: 'close-line cl-' + lvl }, el('span', { class: 'link', text: (lvl === 'later' ? '✓ ' : '⏰ ') + text }));
-}
-const closeDay = () => dayLabel(closeIso());
-function payChip() {
-  if (month > activeMonth()) return null;
-  const dc = Math.round((new Date(closeIso() + 'T12:00') - new Date(isoToday() + 'T12:00')) / 864e5);
-  const dp = Math.round((new Date(payIso() + 'T12:00') - new Date(isoToday() + 'T12:00')) / 864e5);
-  const lvl = dc <= 0 ? 'due' : dc <= 3 ? 'soon' : 'later';
-  const sub = dc < 0 ? 'stäng månaden' : dc === 0 ? 'stäng i dag' : dp === 1 ? 'dag till lön' : 'dagar till lön';
-  return el('span', { class: 'pay-chip pc-' + lvl, title: `Stäng månaden ${dayLabel(closeIso())}` },
-    el('strong', { text: dc < 0 ? '!' : String(Math.max(0, dp)) }), el('small', { text: sub }));
-}
-function closeIso() {   // dagen före nästa lön (eller sista dagen i månaden), som YYYY-MM-DD
-  const p = data.settings.payday, n = addMonths(month, 1), [y, mo] = n.split('-').map(Number);
-  // 2026-11-18: lönedag på lördag/söndag → lönen kommer fredagen före, så frågan gäller dagen före den.
-  // 2026-11-18: även dagen att stänga är en vardag – sista vardagen före lönen (lön den 1:a när lönedag inte är vald).
-  const wk = (x) => { while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() - 1); return x; };
-  const pay = wk(new Date(y, mo - 1, p > 1 ? p : 1)), d = new Date(pay);
-  d.setDate(d.getDate() - 1); wk(d);
-  return closeIso.pay ? isoOf(pay) : isoOf(d);
-}
-const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// 2026-11-21: vilken lön månaden bygger på – lönedagen i nyckelmånaden (helg → fredagen före), t.ex. " · lön 25 okt".
-function payNote() {
-  const p = data.settings.payday;
-  if (!(p > 1)) return '';
-  const [y, mo] = month.split('-').map(Number), d = new Date(y, mo - 1, p);
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
-  return `lön ${d.getDate()} ${shortOf(isoOf(d).slice(0, 7))}`;
-}
-function payIso() { closeIso.pay = true; try { return closeIso(); } finally { closeIso.pay = false; } }
-
 // 2026-11-21: två korta rader under knapparna – dagar till nästa lön (innevarande månad) och största kostnadsförändringen mot förra månaden.
 function monthHints(rows) {
   const box = $('month-hints'), out = [];
@@ -272,72 +191,6 @@ function monthHints(rows) {
   box.hidden = !out.length && !prog;
   box.replaceChildren(...(prog ? [prog] : []), ...out.map((t) => el('p', { class: 'muted small', text: t })));
 }
-function openCloseDialog() {
-  const t = monthTotals(data, month);
-  $('cd-title').textContent = `Stäng ${monthLabel(month).toLowerCase()}`;
-  // 2026-11-18: kortare och tydligare – dagen står i fältets rubrik, planerat och konsumtion i en rad under.
-  $('cd-label').textContent = `Kvar på kontot ${closeDay()} (${unit()})`;
-  $('cd-amount').value = t.closed ? (t.left < 0 ? '-' : '') + krInput(Math.abs(t.left)) : '';
-  $('cd-reopen').hidden = !t.closed;
-  $('cd-ok-close').textContent = t.closed ? 'Spara' : 'Stäng månaden';   // 2026-11-23: stängd månad = rätta beloppet
-  $('cd-carry-label').textContent = `Pengarna ligger kvar och följer med till ${monthLabel(addMonths(month, 1)).toLowerCase()}`;
-  $('cd-carry').checked = t.closed ? data.carry.includes(month) : true;
-  $('cd-sub').textContent = `Sista vardagen före lönen. Planerat ${kr(t.closed ? t.planned : t.left, true)} – skillnaden blir månadens konsumtion.`
-    + (data.settings.payday > 1 ? '' : ' Lön en annan dag än den 1:a? Välj Lönedag under Inställningar.');
-  // Sparkonton (2026-11-17): fyll i saldona samtidigt – förifyllt med beräknat/senaste saldo, t.ex. efter en extra överföring.
-  // 2026-11-18: en rad per konto – namn och var siffran kommer ifrån till vänster, saldot till höger.
-  fill($('cd-accounts'), data.accounts.length ? [el('p', { class: 'cd-acc-h' }, el('span', { text: 'Sparkonton' }), el('small', { class: 'muted', text: 'Skriv in värdet från banken' })),
-    el('ul', { class: 'cd-accs' }, data.accounts.map((a) => {
-      const est = estBalance(data, a, month);
-      const inp = el('input', { inputmode: 'decimal', autocomplete: 'off', 'data-acc': a.id, 'aria-label': `Saldo ${a.name}` });
-      inp.value = est ? krInput(est.amount) : '';
-      inp.dataset.orig = inp.value;
-      // 2026-11-21: förslaget = förra värdet + månadens sparande; skriv över med det verkliga värdet (fonder rör sig).
-      const prev = estBalance(data, a, addMonths(month, -1)), add = est && prev ? est.amount - prev.amount : 0;
-      const head = !est ? 'Inget värde än' : add > 0 ? `förslag: ${money(prev.amount, a.currency)} + ${money(add, a.currency)}` : `ifyllt ${monthShortLabel(balanceAt(a, month).month).toLowerCase()}`;
-      const note = head;   // 2026-11-21: sparandet syns i raden under (nästa månad)
-      // 2026-11-21: visa resultatet – vad kontot blir nästa månad med sparandet – och uppdatera medan man skriver.
-      const nm = addMonths(month, 1), onN = (x) => x && x.from <= nm && (!x.end || x.end >= nm);
-      const nextAdd = (onN(a.pay) ? convert(data, a.pay.amount, home(), a.currency) : 0) + (onN(a.pre) ? convert(data, a.pre.amount, home(), a.currency) : 0);
-      // 2026-11-21: summan som läggs till nästa månad står direkt under rutan, t.ex. "+2 000 kr".
-      const plus = nextAdd ? el('small', { class: 'cd-plus', text: `+${money(Math.round(nextAdd / 100) * 100, a.currency)}` }) : null;
-      return el('li', {}, el('label', { class: 'cd-acc' }, el('span', { class: 'cd-acc-name' }, el('span', { text: a.name }), el('small', { class: 'muted', text: note })),
-        el('span', { class: 'cd-acc-in' }, el('span', { class: 'cd-in-col' }, inp, plus), el('small', { class: 'muted', text: unit(a.currency) }))));
-    }))] : null);
-  $('cd-error').textContent = '';
-  $('close-dialog').showModal();
-  $('close-dialog').focus();   // 2026-11-21: tangentbordet öppnas först när man trycker i fältet
-}
-$('cd-cancel').addEventListener('click', () => $('close-dialog').close());
-$('cd-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const raw = $('cd-amount').value.trim(), neg = /^[-−]/.test(raw), ore = parseKr(neg ? raw.slice(1) : raw);
-  if (ore == null) { $('cd-error').textContent = 'Skriv beloppet, t.ex. 3 250 eller -500.'; return; }
-  const bals = [];   // 2026-11-23: allt kontrolleras först – ett fel ändrar ingenting
-  for (const inp of $('cd-accounts').querySelectorAll('input[data-acc]')) {
-    const v = inp.value.trim();
-    if (!v) continue;   // 2026-11-21: värdet vid stängning sparas alltid – nästa månad räknas upp därifrån
-    const amt = parseKr(v);
-    if (amt == null || !isAmount(amt)) { $('cd-error').textContent = 'Skriv ett saldo, t.ex. 45 000 eller 1250,50.'; return; }
-    bals.push([inp.dataset.acc, amt]);
-  }
-  const before = JSON.stringify(data);   // 2026-11-23: för Ångra
-  for (const [id, amt] of bals) { const a = data.accounts.find((x) => x.id === id); if (a) a.balances[month] = amt; }
-  const closing = month, wasActive = month === activeMonth();
-  data.closed[month] = neg ? -ore : ore;
-  data.carry = data.carry.filter((x) => x !== month).concat($('cd-carry').checked ? [month] : []);
-  data = loadData(data);
-  $('close-dialog').close();
-  if (wasActive) { month = activeMonth(); overviewStart = month; }   // nästa månad blir den aktuella
-  save();
-  snackbar(wasActive ? `${monthLabel(closing)} är stängd – nu gäller ${monthLabel(month).toLowerCase()}` : `${monthLabel(closing)} är stängd`, 'Ångra',
-    () => { data = loadData(JSON.parse(before)); month = closing; save(); }, 6000);
-});
-$('cd-reopen').addEventListener('click', () => {
-  $('close-dialog').close();
-  withUndo(`${monthLabel(month)} är öppen igen`, () => { delete data.closed[month]; });
-});
-
 // Största kategorierna som små rader under rubriken (syns även hopfällt).
 function topCats(expense) {
   const sums = new Map();
@@ -461,24 +314,12 @@ function fillPersonSelect(sel, value) {
 }
 const personValue = (sel) => sel.value || null;
 
-// Kvar från förra månaden för hand (2026-11-21): en avvikelse (inkomst, Övrig inkomst) i den här månaden.
-const CARRY_NAME = 'Kvar från förra månaden';
-function openCarryDialog() {
-  openRowDialog(null);
-  $('rd-title').textContent = CARRY_NAME;
-  $('rd-name').value = CARRY_NAME;
-  $('rd-type').value = 'income';
-  $('rd-type').dispatchEvent(new Event('change'));
-  $('rd-cat').value = 'income-other';
-  $('rd-sub').textContent = `Det som fanns kvar på kontot när ${monthLabel(month).toLowerCase()} började. Gäller bara den här månaden.`;
-  $('row-dialog').focus();
-}
 function openRowDialog(r) {
   dialogRow = r || null;
   const isNew = !r, isOne = isNew || r.kind === 'one';
   $('rd-title').textContent = isNew ? 'Ny avvikelse' : r.name;
   $('rd-sub').textContent = isNew ? `Gäller bara ${monthLabel(month).toLowerCase()}.`
-    : r.kind === 'rec' ? `Belopp för ${monthLabel(month).toLowerCase()}${r.type === 'income' && r.category === 'salary' && payNote() ? ` (${payNote().replace('lön', 'lönen')})` : ''}. Ordinarie ${kr(r.base)}.` : `Avvikelse i ${monthLabel(month).toLowerCase()}.`;
+    : r.kind === 'rec' ? `Belopp för ${monthLabel(month).toLowerCase()}. Ordinarie ${kr(r.base)}.` : `Avvikelse i ${monthLabel(month).toLowerCase()}.`;
   $('rd-oneoff-fields').hidden = !isOne;
   $('rd-name').value = isOne && !isNew ? r.name : '';
   $('rd-type').value = isOne && !isNew ? r.type : 'expense';
@@ -585,10 +426,3 @@ $('rd-delete').addEventListener('click', () => {
   $('row-dialog').close();
   withUndo(`${r.name} ligger i papperskorgen`, () => trashItems(data, r.kind === 'rec' ? 'rec' : 'one', [r.id], isoToday()));
 });
-
-// Förklaring till prognosen (2026-11-21).
-let fcOpen = false;
-function fcText(fc) {
-  // 2026-11-23: samma månad förra året om den är stängd, annars snittet.
-  return `Efter räkningar minus rörliga utgifter ≈ ${kr(fc.variable)} (${fc.ly ? 'samma månad förra året' : 'snitt för de senaste stängda månaderna'}).`;
-}

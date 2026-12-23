@@ -83,8 +83,10 @@ Visar aktuell månad. Runda ◀ ▶-knappar och svep var som helst på skärmen 
 - Underskott markeras med `--error`. Tryck på en månad → öppnar den i Månad.
 - Valfritt startsaldo i Inställningar → visar även löpande saldo per månad.
 
-### Prognos (2026-11-23)
-"Kvar vid stängning ≈" i Månad och kolumnen Kvar (prognos) i Översikt: efter räkningar minus rörliga utgifter (planerat kvar − faktiskt kvar i stängda månader). Är samma månad förra året stängd används dess rörliga; annars snittet av de 3 senaste stängda månaderna (`forecast()` i `store.js`). Ingen säsongsprocent och ingen inflationsuppräkning – räkningarna uppdateras för hand.
+### Stäng månad, prognos och lönedag (borttagna 2026-12-23)
+På användarens begäran, för att göra appen enklare: varje månad är en kalendermånad (1–31) och man fyller inte i vad som blev kvar. Borttaget: Stäng månad (Kvar på kontot, pengarna följer med, avstämning av sparkonton i samma ruta, Öppna igen), påminnelserna och rutan med dagar till lön, "Inte stängd"-raden, prognosen (Kvar vid stängning, kolumnen Kvar i Översikt), kortet Förra månaden och Månad för månad (konsumtion) i Översikt, "+ Kvar från förra månaden" och inställningen Lönedag. Sparkontonas värde fyller man i på kontot.
+Överst i Månad står i stället **Kvar från <förra månaden>** (förra månadens efter räkningar), t.ex. "Kvar från december" i januari. Det läggs inte till i månadens inkomster.
+Äldre data och backuper (`DATA_VERSION` 7): med `settings.payday` > 1 flyttas alla månader en framåt (`shiftMonths(out, 1)` i `loadData`), så att det som hette December (25 nov – 24 dec, nyckel 2026-11) fortfarande är december. Belopp som följde med (`carry`) blir avvikelsen *Kvar från förra månaden* i månaden efter, så att gamla månader visar samma belopp. `closed`, `carry` och `payday` läses sedan inte.
 
 ### Kreditkort (2026-11-23, borttaget 2026-12-23)
 Kreditkortsfunktionen (kryssruta, fakturor vid stängning, uppskattning) är borttagen på användarens begäran: för komplicerad. En kreditkortsfaktura är en vanlig kostnad; kategorin **Kreditkort** (id `card`) finns kvar. Äldre data och backuper med `card: true` läses in som vanliga kostnader; har posten 0 kr som ordinarie belopp blir den senast ifyllda fakturan (justeringen) det ordinarie beloppet. Ifyllda fakturor ligger kvar som justeringar (✎).
@@ -252,6 +254,7 @@ Bockade punkter täcks av automatiska tester (`tools/test.ps1`). Obockade kräve
 - [ ] Fungerar offline.
 - [ ] Ljust och mörkt tema.
 - [ ] Layout fungerar på 390 px (mobil). Surfplatta och dator är inte krav (beslut 2026-11-09).
+- [x] Lönedag och Stäng månad borttagna: gamla data flyttas till kalendermånader och kvar som följde med blir en avvikelse. *(test: v7: lönedag och stängda månader borttagna)*
 - [x] Kreditkort (borttaget 2026-12-23): äldre kortposter blir vanliga kostnader. *(test: kreditkort borttaget: kortposter blir vanliga kostnader, kategorin Kreditkort)*
 - [ ] Sparkonto: saldo för två månader visar förändring och summa; nytt saldo samma månad ersätter det gamla; ta bort konto går att ångra.
 - [ ] `granskning` utan anmärkning.

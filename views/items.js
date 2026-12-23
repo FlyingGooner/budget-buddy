@@ -68,7 +68,7 @@ function openAllItems() {
     setTimeout(() => { if (m !== month) setMonth(m); const row = rowsForMonth(data, m).find((x) => x.id === r.id); if (row) openRowDialog(row); }, 0);
   };
   const monthRows = rowsForMonth(data, now), cur = new Map(monthRows.filter((x) => x.kind === 'rec').map((x) => [x.id, x]));
-  const once = monthRows.filter((x) => x.kind === 'one' || x.kind === 'carry').sort((a, b) => (a.type === b.type ? b.amount - a.amount : a.type === 'income' ? -1 : 1));
+  const once = monthRows.filter((x) => x.kind === 'one').sort((a, b) => (a.type === b.type ? b.amount - a.amount : a.type === 'income' ? -1 : 1));
   fill($('all-list'), ...(data.recurring.length ? groups.map(([k, title]) => {
     const rs = data.recurring.filter((r) => kind(r) === k).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'sv'));
     return rs.length ? [el('h3', { class: 'all-h', text: title }), el('ul', { class: 'list' }, rs.map((r) => el('li', { class: 'row' + (period(r)?.startsWith('avslutad') ? ' ended' : '') },

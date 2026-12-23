@@ -59,7 +59,6 @@
         <h1><button type="button" class="step-title" id="month-title" title="Gå till denna månad"></button></h1>
         <button type="button" class="icon-btn" id="next-month" aria-label="Nästa månad">▶</button>
       </div>
-      <div class="open-months" id="open-months" hidden></div>
       <div class="card summary" id="summary"></div>
       <div class="card" id="income-card"></div>
       <div class="card" id="expense-card"></div>
@@ -67,7 +66,6 @@
       <div class="add-pair" id="add-pair">
         <button type="button" class="btn filled add-any" id="add-any">＋ Lägg till</button>
         <button type="button" class="btn tonal add-all" id="all-items">☰ Alla poster</button>
-        <button type="button" class="btn tonal" id="close-month" hidden aria-label="Stäng månad">🔒 Stäng</button>
       </div>
       <div class="month-hints" id="month-hints" hidden></div>
     </div>
@@ -76,7 +74,6 @@
   <!-- Statistik (follows the month chosen in Månad) -->
   <section class="tab" id="tab-stats" hidden>
     <div class="col">
-      <div class="card last-month" id="last-month"></div>
       <div class="card cat-cmp" id="cat-cmp" hidden></div>
       <div class="card" id="stats-accounts">
         <h2>🐷 Sparkonton</h2>
@@ -124,13 +121,6 @@
             <label class="field grow"><span>Ny kostnadskategori</span><input name="name" maxlength="40" autocomplete="off"></label>
             <button type="submit" class="btn tonal">Lägg till</button>
           </form>
-          </div>
-        </details>
-        <details class="card set-sec">
-          <summary><span class="set-title">Lönedag</span><span class="sect-sub" id="sum-payday"></span></summary>
-          <div class="set-body">
-          <label class="field"><span>Budgetmånaden börjar</span><select id="s-payday"></select></label>
-          <p class="muted small">Får du lön t.ex. den 25:e räcker lönen den 25 november till december: den månaden heter December och gäller 25 nov – 24 dec.</p>
           </div>
         </details>
         <details class="card set-sec">
@@ -226,17 +216,16 @@
         <details><summary>Kom igång</summary>
           <p>Under Månad finns knappen ＋ Lägg till. Välj Inkomst (lön efter skatt), Kostnad (hyra, el, lån …), Sparande eller Bara den här månaden (en avvikelse).</p>
           <p>Allt läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.</p>
-          <p>Får du lön en annan dag än den 1:a: välj Lönedag under Inställningar → Hushåll.</p>
         </details>
         <details><summary>Månad</summary>
-          <p>Efter räkningar överst är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). När månaden är stängd står Kvar på kontot i stället: det som faktiskt fanns kvar. Under det jämförelsen med förra månaden, och stapeln visar vart inkomsten går. Beloppen finns i korten nedanför.</p>
+          <p>Överst står Kvar från förra månaden (t.ex. *Kvar från december* i januari): förra månadens efter räkningar.</p>
+          <p>Efter räkningar under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Varje månad är en kalendermånad (1–31). Under beloppet jämförelsen med förra månaden, och stapeln visar vart inkomsten går. Beloppen finns i korten nedanför.</p>
           <p>Inkomster, Kostnader och Totalt sparat ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står Efter räkningar (inkomster minus kostnader, samma belopp som överst) och Sparat i månaden med andel av inkomsten.</p>
           <p>Tryck på en rad för att ändra beloppet den här månaden. Under Mer finns Ändra posten (alla månader) (namn, belopp, kategori, period), Hoppa över den här månaden, Återställ till ordinarie och Ta bort. + Lägg till i Boende lägger till en kostnad med samma kategori, person och hur ofta.</p>
           <p>Byt månad med ◀ ▶ eller svep. Tryck på Månad i menyn för att komma tillbaka till aktuell månad.</p>
-          <p>＋ Lägg till, ☰ Alla poster och 🔒 Stäng (eller 🔓 Ändra i en stängd månad) ligger på en rad längst ner. ☰ Alla poster visar alla återkommande poster, även avslutade och kommande. Posterna står med störst belopp först, både där och i Månad. Tryck på en för att ändra den.</p>
-          <p>Under knapparna står hur många dagar det är kvar till nästa lön (innevarande månad) och vilken kategori som ändrats mest mot förra månaden. I kortet står också förra månaden: kvar på kontot om den är stängd, annars efter räkningar.</p>
-          <p>Kvar vid stängning (prognos) står på samma rad, när minst en tidigare månad är stängd: efter räkningar minus de rörliga utgifterna (snittet av de tre senaste stängda månaderna). Är samma månad förra året stängd används i stället de rörliga utgifterna från den månaden – var december dyr förra året räknar prognosen med det. Tryck på prognosen för förklaringen.</p>
-          <p>Senaste och kommande månader (Översikt): de tre senaste månaderna överst (stängda med vad som blev kvar på kontot), sedan efter räkningar för de tre närmaste månaderna (tryck Visa alla 12 månader för resten) och, när någon månad är stängd, kvar enligt prognosen bredvid. Tryck på en månad för att öppna den.</p>
+          <p>＋ Lägg till och ☰ Alla poster ligger på en rad längst ner. ☰ Alla poster visar alla återkommande poster, även avslutade och kommande. Posterna står med störst belopp först, både där och i Månad. Tryck på en för att ändra den.</p>
+          <p>Under knapparna står vilken kategori som ändrats mest mot förra månaden.</p>
+          <p>Senaste och kommande månader (Översikt): efter räkningar för de tre senaste månaderna överst, sedan för de tre närmaste (tryck Visa alla 12 månader för resten). Tryck på en månad för att öppna den.</p>
           <p>Sparmål (valfritt): öppna ett sparkonto och tryck + Sparmål. Skriv ett belopp och, om du vill, en månad det ska vara klart. Under kontot visas hur långt du har kommit, när du når målet i nuvarande takt och – med datum – vad som behövs per månad för att hinna. Töm fältet för att ta bort målet.</p>
           <p>Tryck på en post för att ändra den. Beloppet överst gäller bara månaden du tittar på; resten ligger under Mer. Ta bort lägger posten i papperskorgen.</p>
           <p>Vill du avsluta en post, fyll i Till månad. Poster som har slutat eller inte börjat syns i de månader de gäller.</p>
@@ -245,29 +234,16 @@
         <details><summary>Sparande</summary>
           <p>Sparande och sparkonto är samma sak. ＋ Lägg till → 🐷 Sparande väljer eller skapar ett konto med Värde, Från lönen / mån och Före lön / mån.</p>
           <p>Från lönen är en kostnad: den står under Kostnader → Sparande och minskar Efter räkningar. Före lön (t.ex. aktier via jobbet) kommer aldrig in på lönekontot och påverkar inte budgeten. Båda räknas i Sparat i månaden.</p>
-          <p>Värdet räknas upp med sparandet varje månad (märkt ≈). När du stänger månaden står förslaget (förra värdet + sparandet) förifyllt – skriv in det verkliga värdet från banken, så räknas nästa månad upp därifrån. Fonder rör sig, så förslaget är bara en hjälp.</p>
+          <p>Värdet räknas upp med sparandet varje månad (märkt ≈). Tryck på kontot och skriv in det verkliga värdet från banken när du vill, så räknas kommande månader upp därifrån. Fonder rör sig, så det uppräknade värdet är bara en uppskattning.</p>
           <p>Raden Totalt sparat i Månad visar summan i din valuta; tryck för att se varje konto. Konton i annan valuta visar sitt eget belopp inom parentes, t.ex. (730 USD).</p>
           <p>Tryck på ett konto (under Totalt sparat, Kostnader → Sparande eller Alla poster) för att ändra det. Under Fler inställningar: namn, valuta, sparmål, Visa i Månad och Ta bort konto (det hamnar i papperskorgen). Ett dolt konto räknas fortfarande i Totalt sparat. När du sparar visas Ångra en stund.</p>
           <p>Summan och en graf över alla konton finns i Översikt.</p>
         </details>
-        <details><summary>Stäng månaden</summary>
-          <p>Efter räkningar är planerat. Mat, nöjen och oväntade utgifter syns inte där.</p>
-          <p>Under beloppet står när det är dags att stänga (t.ex. *Stäng månaden tis 24 nov · om 6 dagar*). Tre dagar innan blir raden färgad, och när dagen har kommit står det Dags att stänga månaden.</p>
-          <p>Dagen före lön trycker du 🔒 Stäng längst ner och skriver in vad som faktiskt fanns kvar på kontot. Ligger pengarna kvar på kontot låter du Pengarna ligger kvar och följer med vara ibockad – då blir beloppet raden Kvar från förra månaden (⇢) i nästa månad. Flyttar du dem, t.ex. till sparkontot, bockar du ur. Första månaden, eller om förra månaden inte är stängd, fyller du i det själv med + Kvar från förra månaden under Inkomster. I samma ruta stämmer du av sparkontona (förifyllda – ändra bara det som skiljer).</p>
-          <p>Rubriken blir då Kvar på kontot med det faktiska beloppet, och skillnaden visas som Rörligt i stapeln. Nästa månad blir den aktuella direkt.</p>
-          <p>Kreditkort: lägg in fakturan som en vanlig kostnad (kategorin Kreditkort). Skiljer sig fakturan en månad, ändra beloppet för just den månaden.</p>
-          <p>Har du börjat stänga månader visas överst i Månad de som inte är stängda (Inte stängd: Okt) – tryck för att gå dit. I en stängd månad trycker du 🔓 Ändra: där rättar du beloppet eller tar bort stängningen med Öppna igen.</p>
-        </details>
-        <details><summary>Lönedag</summary>
-          <p>Under Inställningar → Hushåll → Lönedag väljer du vilken dag budgetmånaden börjar. Den 1:a är vanliga kalendermånader.</p>
-          <p>Med lön den 25:e räcker lönen den 25 november till december. Den månaden heter December, med 25 nov – 24 dec under.</p>
-          <p>Byter du lönedag flyttas posterna med, så att november fortfarande är november (Ångra finns). Står den aktuella månaden tom men nästa har poster visas Börja posterna i … – tryck för att flytta allt en månad bakåt.</p>
-          <p>Infaller lönedagen på en lördag eller söndag räknar appen med att lönen kommer fredagen före, och den nya månaden börjar då redan på fredagen (även sparandet räknas in då). Stäng månaden frågar alltid efter saldot sista vardagen före lönen, oftast torsdagen när lönen kommer på fredag.</p>
+        <details><summary>Kreditkort</summary>
+          <p>Lägg in fakturan som en vanlig kostnad (kategorin Kreditkort). Skiljer sig fakturan en månad, ändra beloppet för just den månaden.</p>
         </details>
         <details><summary>Översikt</summary>
-          <p>Överst förra månaden – den senaste du har stängt: Konsumtion (det som blev kvar efter räkningar och sparande minus det som faktiskt blev över – mat, nöjen och annat), 🐷 Totalt sparat (summan på sparkontona) och Kvar på kontot. ▲▼ visar skillnaden mot månaden innan.</p>
-          <p>Sedan sparkontonas summa med graf, och Månad för månad: konsumtion och sparat för varje stängd månad. Tryck på en månad för att öppna den.</p>
-          <p>Översikten bygger på stängda månader – stäng månaden dagen före lön (se ovan).</p>
+          <p>Sparkontonas summa med graf, och Senaste och kommande månader (se Månad).</p>
           <p>Kortet Jämfört visar månadens kostnader per kategori mot snittet de 6 månaderna före (strecket). ⚠️ = mer än 20 % och minst 100 kr över snittet. Under det: inkomster, kostnader och kvar mot samma månad i fjol.</p>
         </details>
         <details><summary>Personer och kategorier</summary>
@@ -311,17 +287,16 @@
         <details><summary>Get started</summary>
           <p>Under Month there is the ＋ Add button. Choose Income (salary after tax), Cost (rent, electricity, loans …), Saving or Only this month (a one-off).</p>
           <p>Everything is entered once and then applies every month. The app works out what is left.</p>
-          <p>Paid on another day than the 1st? Choose Payday under Settings → Household.</p>
         </details>
         <details><summary>Month</summary>
-          <p>After bills at the top is what remains after costs and savings – the money to live on (food, fun and other variable spending). When the month is closed it says Left in the account instead: what was actually left. Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.</p>
+          <p>At the top is Left over from last month (e.g. *Left over from December* in January): last month's after bills.</p>
+          <p>After bills below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). Every month is a calendar month (1–31). Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.</p>
           <p>Income, Expenses and Total saved share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them are After bills (income minus expenses, the same amount as at the top) and Saved this month with its share of income.</p>
           <p>Tap a row to change the amount for this month. Under More you find Edit item (all months) (name, amount, category, period), Skip this month, Reset to regular and Delete. + Add to Housing adds a cost with the same category, person and frequency.</p>
           <p>Change month with ◀ ▶ or swipe. Tap Month in the menu to return to the current month.</p>
-          <p>＋ Add, ☰ All items and 🔒 Close (or 🔓 Edit in a closed month) sit in one row at the bottom. ☰ All items shows all recurring items, including ended and upcoming ones. Items are listed largest amount first, there and in Month. Tap one to change it.</p>
-          <p>Below the buttons you see how many days are left until the next payday (current month) and which category changed the most since last month. The card also shows last month: left in the account if it is closed, otherwise after bills.</p>
-          <p>Left at close (forecast) is on the same line, once at least one earlier month is closed: after bills minus variable spending (average of the three latest closed months). If the same month last year is closed, the variable spending from that month is used instead – if December was expensive last year, the forecast counts on that. Tap the forecast for the explanation.</p>
-          <p>Recent and upcoming months (Overview): the last three months at the top (closed ones with what was left in the account), then after bills for the next three months (tap Show all 12 months for the rest) and, once a month is closed, the forecast next to it. Tap a month to open it.</p>
+          <p>＋ Add and ☰ All items are on one row at the bottom. ☰ All items shows all recurring items, including ended and upcoming ones. Items are listed with the largest amount first, both there and in Month. Tap one to change it.</p>
+          <p>Below the buttons you see which category changed the most since last month.</p>
+          <p>Recent and upcoming months (Overview): after bills for the last three months at the top, then for the next three (tap Show all 12 months for the rest). Tap a month to open it.</p>
           <p>Savings goal (optional): open a savings account and tap + Savings goal. Enter an amount and, if you like, a month it should be done by. Below the account you see how far you have come, when you reach the goal at the current pace and – with a date – what is needed per month to make it. Empty the field to remove the goal.</p>
           <p>Tap an item to change it. The amount at the top applies only to the month you are viewing; the rest is under More. Delete puts the item in the trash.</p>
           <p>To end an item, fill in To month. Items that have ended or not started show in the months they apply to.</p>
@@ -330,29 +305,16 @@
         <details><summary>Savings</summary>
           <p>Savings and savings accounts are the same thing. ＋ Add → 🐷 Savings picks or creates an account with Value, From pay / mo and Before pay / mo.</p>
           <p>From pay is a cost: it is listed under Expenses → Savings and reduces After bills. Before pay (e.g. shares through work) never reaches your pay account and does not affect the budget. Both count in Saved this month.</p>
-          <p>The value goes up with the saving every month (marked ≈). When you close the month the suggestion (last value + saving) is prefilled – enter the real value from the bank, and next month counts up from there. Funds move, so the suggestion is only a help.</p>
+          <p>The value goes up with the saving every month (marked ≈). Tap the account and enter the real value from the bank whenever you like, and the coming months count up from there. Funds move, so the counted-up value is only an estimate.</p>
           <p>The Total saved row in Month shows the sum in your currency; tap to see each account. Accounts in another currency show their own amount in brackets, e.g. (730 USD).</p>
           <p>Tap an account (under Total saved, Expenses → Savings or All items) to change it. Under More settings: name, currency, savings goal, Show in Month and Delete account (it goes to the trash). A hidden account still counts in Total saved. When you save, Undo is shown for a moment.</p>
           <p>The total and a chart of all accounts are in Overview.</p>
         </details>
-        <details><summary>Close the month</summary>
-          <p>After bills is planned. Food, fun and unexpected spending do not show there.</p>
-          <p>Below Left it says when it is time to close (e.g. *Close the month Tue 24 Nov · in 6 days*). Three days before, the line gets a colour, and when the day has come it says Time to close the month.</p>
-          <p>The day before payday, tap 🔒 Close at the bottom and enter what was actually left in the account. If the money stays in the account, leave The money stays and carries over ticked – the amount then becomes the row Left over from last month (⇢) in the next month. If you move it, e.g. to the savings account, untick it. In the first month, or if last month isn't closed, fill it in yourself with + Left over from last month under Income. In the same dialog you reconcile the savings accounts (prefilled – only change what differs).</p>
-          <p>The heading then becomes Left in the account with the actual amount, and the difference is shown as Variable in the bar. The next month becomes the current one right away.</p>
-          <p>Credit cards: add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.</p>
-          <p>Once you have started closing months, months that are not closed are shown at the top of Month (Not closed: Oct) – tap to go there. In a closed month, tap 🔓 Edit: correct the amount there, or remove the closing with Reopen.</p>
-        </details>
-        <details><summary>Payday</summary>
-          <p>Under Settings → Household → Payday you choose which day the budget month starts. The 1st means normal calendar months.</p>
-          <p>With payday on the 25th, the salary on 25 November covers December. That month is called December, with 25 Nov – 24 Dec below.</p>
-          <p>If you change payday the items move along, so November is still November (Undo is available). If the current month is empty but the next has items, Start the items in … is shown – tap it to move everything back one month.</p>
-          <p>If payday falls on a Saturday or Sunday, the app assumes the salary arrives the Friday before, and the new month (with its savings) starts on that Friday. Close month always asks for the balance on the last weekday before payday, usually the Thursday when the salary comes on Friday.</p>
+        <details><summary>Credit cards</summary>
+          <p>Add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.</p>
         </details>
         <details><summary>Overview</summary>
-          <p>At the top last month – the latest one you have closed: Spending (what was left after bills and savings minus what was actually left over – food, fun and the rest), 🐷 Total saved (the total in the savings accounts) and Left in the account. ▲▼ shows the difference from the month before.</p>
-          <p>Then the savings accounts total with a chart, and Month by month: spending and saved for each closed month. Tap a month to open it.</p>
-          <p>The overview is based on closed months – close the month the day before payday (see above).</p>
+          <p>The savings accounts total with a chart, and Recent and upcoming months (see Month).</p>
           <p>The Compared card shows the month's costs per category against the average of the 6 months before (the line). ⚠️ = more than 20 % and at least 100 kr above. Below: income, costs and left against the same month last year.</p>
         </details>
         <details><summary>People and categories</summary>
@@ -485,24 +447,6 @@
   </form>
 </dialog>
 
-<!-- Dialog: stäng månaden -->
-<dialog id="close-dialog" tabindex="-1" autofocus aria-labelledby="cd-title">
-  <form method="dialog" id="cd-form" novalidate>
-    <h2 id="cd-title"></h2>
-    <label class="field"><span id="cd-label">Kvar på kontot</span><input id="cd-amount" inputmode="decimal" autocomplete="off"></label>
-    <p class="muted small cd-hint" id="cd-sub"></p>
-    <label class="check"><input type="checkbox" id="cd-carry"><span id="cd-carry-label">Pengarna ligger kvar och följer med till nästa månad</span></label>
-    <p class="muted small cd-hint">Bocka ur om du flyttar dem, t.ex. till sparkontot.</p>
-    <div id="cd-accounts"></div>
-    <p class="error" id="cd-error" role="alert"></p>
-    <div class="actions">
-      <button type="button" class="btn text" id="cd-reopen">Öppna igen</button>
-      <span class="spacer"></span>
-      <button type="button" class="btn text" id="cd-cancel">Avbryt</button>
-      <button type="submit" class="btn filled" id="cd-ok-close">Stäng månaden</button>
-    </div>
-  </form>
-</dialog>
 <dialog id="acc-dialog" tabindex="-1" autofocus aria-labelledby="ad-title">
   <form method="dialog" id="ad-form" novalidate>
     <h2 id="ad-title"></h2>

@@ -293,6 +293,7 @@ I18N.add({
   [/^(\d+) % av (.+?)((?: · .+)?)$/, (g, tr) => `${g[1]} % of ${g[2]}` + g[3].replace(/klart ≈ (\S+) (\d+)/, (x, mo, y) => `done ≈ ${tr(mo)} ${y}`)
     .replace(/(\S+ \S+)\/mån för att hinna till (\S+) (\d+)/, (x, v, mo, y) => `${v}/mo to make it by ${tr(mo)} ${y}`)],
   [/^Kvar vid stängning: ≈ (.+)$/, 'Left at close: ≈ $1'],
+  [/^Kvar från (\S+):$/, (g, tr) => `Left over from ${tr(g[1])}:`],
   [/^(Kvar på kontot|Efter räkningar) i (\S+): (.+)$/, (g, tr) => `${g[1] === 'Efter räkningar' ? 'After bills' : 'Left in the account'} in ${tr(g[2])}: ${g[3]}`],
   [/^✓ Stängd · efter räkningar (.+)$/, '✓ Closed · after bills $1'],
   [/^Av inkomsten: kostnader (.+), sparande (.+), (efter räkningar|kvar på kontot) (.+)$/, (g) => `Of income: expenses ${g[1]}, savings ${g[2]}, ${g[3] === 'efter räkningar' ? 'after bills' : 'left in the account'} ${g[4]}`],

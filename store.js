@@ -69,7 +69,7 @@ const CATS_V = 3; // settings.catsV: one-time additions to older saved category 
 
 // Dataversion (2026-11-21): loadData() kör MIGRATIONS i ordning från den sparade versionen och sparar alltid den senaste.
 // Lägg en ny funktion här när fält byter betydelse; nya valfria fält behöver ingen (loadData fyller i standardvärden).
-const DATA_VERSION = 6;
+const DATA_VERSION = 7;
 const MIGRATIONS = {
   // 1 → 2: sparkonton kan fyllas på av engångssparande (feeds kan peka på avvikelser), papperskorgen minns kontokopplingar.
   // Inga gamla fält ändrar betydelse, så inget behöver skrivas om.
@@ -127,6 +127,9 @@ const MIGRATIONS = {
     const categories = d.settings.categories.map((c) => (isObj(c) && c.id === 'fk' && c.name === 'Försäkringskassan' ? { ...c, name: 'Bidrag och ersättningar' } : c));
     return { ...d, settings: { ...d.settings, categories } };
   },
+  // 6 → 7 (2026-12-23): Lönedag och Stäng månad borttagna. Flytten till kalendermånader och "Kvar från förra månaden"
+  // görs i loadData (oldPayday, carried), som också läser gamla backuper.
+  7: (d) => d,
 };
 function migrate(d) {
   let v = Number.isInteger(d.version) && d.version >= 1 ? d.version : DATA_VERSION;   // utan version (t.ex. papperskorgens poster) = redan aktuell
@@ -139,14 +142,12 @@ function emptyData() {
   return {
     version: DATA_VERSION,
     settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [], startBalance: 0, startMonth: null, catsV: CATS_V,
-      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, ratesOwn: false, sort: 'a-', home: 'SEK', payday: 1 },
+      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, ratesOwn: false, sort: 'a-', home: 'SEK' },
     recurring: [],
     oneOffs: [],
     adjustments: {},
     accounts: [],
     trash: [],
-    closed: {},
-    carry: [],
   };
 }
 
@@ -163,6 +164,19 @@ function loadData(d) {
   const out = emptyData();
   if (!isObj(d)) return out;
   d = migrate(d);
+  // 2026-12-23: Lönedag borttagen – varje månad är en kalendermånad. Data sparad med lönedag (månaden hette efter lönen
+  // den 25 nov = "December" men låg under nyckeln 2026-11) flyttas en månad framåt, så att December fortfarande är december.
+  const oldPayday = isObj(d.settings) && Number.isInteger(d.settings.payday) && d.settings.payday > 1 && d.settings.payday <= 28;
+  // 2026-12-23: Stäng månad borttagen. Kvar som följde med till nästa månad blir en vanlig avvikelse där, så att gamla
+  // månader visar samma belopp som förut.
+  const carried = isObj(d.closed) && Array.isArray(d.carry) ? d.carry.filter((m) => isMonth(m) && Number.isInteger(d.closed[m]) && d.closed[m] && Math.abs(d.closed[m]) <= MAX_AMOUNT) : [];
+  if (carried.length) {
+    const ones = Array.isArray(d.oneOffs) ? d.oneOffs : [];
+    const add = carried.map((m) => ({ id: 'carry' + m.replace('-', ''), month: addMonths(m, 1), name: 'Kvar från förra månaden', type: d.closed[m] > 0 ? 'income' : 'expense',
+      amount: Math.abs(d.closed[m]), category: d.closed[m] > 0 ? 'income-other' : 'other', person: null }))
+      .filter((c) => !ones.some((o) => isObj(o) && o.month === c.month && o.name === c.name));   // ifyllt för hand gick före
+    d = { ...d, oneOffs: [...ones, ...add] };
+  }
 
   // Settings
   const s = isObj(d.settings) ? d.settings : {};
@@ -199,8 +213,6 @@ function loadData(d) {
   if (Number.isInteger(s.startBalance) && Math.abs(s.startBalance) <= MAX_AMOUNT) out.settings.startBalance = s.startBalance;
   if (isMonth(s.startMonth)) out.settings.startMonth = s.startMonth;
   if (isSort(s.sort)) out.settings.sort = s.sort;
-  // Lönedag (2026-11-17): budgetmånaden börjar den dagen (1 = kalendermånad). Månaden heter efter den månad lönen kommer.
-  out.settings.payday = Number.isInteger(s.payday) && s.payday >= 1 && s.payday <= 28 ? s.payday : 1;
   if (CURRENCIES.includes(s.home)) out.settings.home = s.home; // v0.13 (2026-11-15): hemvaluta, alla belopp utom sparkonton är i den
   // Exchange rates: only own (user-saved) rates are kept; otherwise the built-in ones apply (newer after an update).
   if (s.ratesOwn === true && isObj(s.rates) && typeof s.ratesDate === 'string' && DATE_RE.test(s.ratesDate)) {
@@ -265,15 +277,6 @@ function loadData(d) {
       if (Object.keys(clean).length) out.adjustments[m] = clean;
     }
   }
-  // Stängda månader (2026-11-17): { 'YYYY-MM': öre } – vad som faktiskt var kvar dagen före nästa lön. Ersätter planerat kvar.
-  if (isObj(d.closed)) {
-    for (const m of Object.keys(d.closed).filter(isMonth).sort().slice(-600)) {
-      const v = d.closed[m];
-      if (Number.isInteger(v) && Math.abs(v) <= MAX_AMOUNT) out.closed[m] = v;
-    }
-  }
-  // Kvar som följer med (2026-11-21): stängda månader vars kvar ligger kvar på kontot och blir en rad i nästa månad.
-  if (Array.isArray(d.carry)) out.carry = [...new Set(d.carry.filter((m) => isMonth(m) && Object.hasOwn(out.closed, m)))].sort();
   // Savings accounts (v0.7.0): { id, name, balances: { 'YYYY-MM': öre } }. New objects with only month keys
   // that pass MONTH_RE – never copies untrusted keys such as __proto__.
   if (Array.isArray(d.accounts)) {
@@ -314,7 +317,7 @@ function loadData(d) {
       if (!isObj(t) || typeof t.d !== 'string' || !DATE_RE.test(t.d)) continue;
       const adj = {};
       if (isObj(t.rec) && isObj(t.adj)) for (const [m, a] of Object.entries(t.adj)) if (isMonth(m)) adj[m] = { [t.rec.id]: a };
-      const sub = loadData({ settings: d.settings, recurring: isObj(t.rec) ? [t.rec] : [], oneOffs: isObj(t.one) ? [t.one] : [],
+      const sub = loadData({ settings: isObj(d.settings) ? { ...d.settings, payday: undefined } : d.settings, recurring: isObj(t.rec) ? [t.rec] : [], oneOffs: isObj(t.one) ? [t.one] : [],
         accounts: isObj(t.acc) ? [t.acc] : [], adjustments: adj });
       const e = sub.recurring[0] ? { d: t.d, rec: sub.recurring[0] } : sub.oneOffs[0] ? { d: t.d, one: sub.oneOffs[0] } : sub.accounts[0] ? { d: t.d, acc: sub.accounts[0] } : null;
       if (!e) continue;
@@ -326,6 +329,7 @@ function loadData(d) {
     }
   }
   // v0.6.0: "paid" (bocka av betalt) removed – old d.paid is dropped here and disappears on the next save.
+  if (oldPayday) shiftMonths(out, 1);   // 2026-12-23: lönemånader → kalendermånader (papperskorgen flyttas med här)
   return out;
 }
 
@@ -403,7 +407,6 @@ function packData(d) {
   if (s.startMonth) { set.startBalance = s.startBalance; set.startMonth = s.startMonth; }
   if (s.ratesOwn) { set.rates = { ...s.rates }; set.ratesDate = s.ratesDate; }
   if (s.home !== 'SEK') set.home = s.home;
-  if (s.payday > 1) set.payday = s.payday;
   out.version = DATA_VERSION;   // v5: så att en gammal backup kan uppgraderas vid import
   if (Object.keys(set).length) out.settings = set;
   const item = (r) => {
@@ -416,8 +419,6 @@ function packData(d) {
     r.every !== 1 ? { every: r.every } : {}, { start: r.start }, r.end ? { end: r.end } : {}));
   if (d.oneOffs.length) out.oneOffs = d.oneOffs.map((o) => ({ month: o.month, ...item(o) }));
   if (Object.keys(d.adjustments).length) out.adjustments = d.adjustments;
-  if (Object.keys(d.closed || {}).length) out.closed = d.closed;
-  if ((d.carry || []).length) out.carry = d.carry;
   if (d.accounts.length) out.accounts = d.accounts.map((a) => Object.assign({ id: a.id, name: a.name },
     a.currency !== 'SEK' ? { currency: a.currency } : {}, Object.keys(a.balances).length ? { balances: a.balances } : {},
     a.feeds && a.feeds.length ? { feeds: a.feeds } : {}, a.hidden ? { hidden: true } : {}, a.goal ? { goal: a.goal } : {}, a.pay ? { pay: a.pay } : {}, a.pre ? { pre: a.pre } : {}, a.deposits ? { deposits: a.deposits } : {}));
@@ -480,8 +481,6 @@ function shiftMonths(d, n) {
   for (const r of d.recurring) { r.start = sh(r.start); if (r.end) r.end = sh(r.end); }
   for (const o of d.oneOffs) o.month = sh(o.month);
   d.adjustments = keys(d.adjustments);
-  d.closed = keys(d.closed);
-  d.carry = (d.carry || []).map(sh);
   // 2026-11-23: även kontonas sparande, insättningar, mål och papperskorgen – annars hamnar de en månad fel.
   for (const a of d.accounts) {
     a.balances = keys(a.balances);
@@ -512,7 +511,6 @@ function changeHome(d, to) {
   for (const r of x.recurring) r.amount = c(r.amount);
   for (const o of x.oneOffs) o.amount = c(o.amount);
   for (const m of Object.values(x.adjustments)) for (const k of Object.keys(m)) m[k] = c(m[k]);
-  for (const k of Object.keys(x.closed || {})) x.closed[k] = c(x.closed[k]);
   // Sparkontons sparande från lönen, före lön och insättningar är i hemvalutan (saldon och mål i kontots valuta).
   const p = (v) => Math.max(1, c(v));   // måste vara > 0, annars försvinner sparandet i loadData
   const acc = (a) => { if (a.pay) a.pay.amount = p(a.pay.amount); if (a.pre) a.pre.amount = p(a.pre.amount); for (const k of Object.keys(a.deposits || {})) a.deposits[k] = p(a.deposits[k]); };
@@ -529,14 +527,7 @@ function addMonths(m, n) {
 function currentMonth() {
   const d = new Date();
   const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  let pay = 1;
-  try { if (data?.settings?.payday > 1) pay = data.settings.payday; } catch { /* data finns inte än (start, tester) */ }
-  if (pay === 1) return m;
-  // 2026-11-18: lönedag på lördag/söndag → lönen kommer fredagen före, och då börjar också den nya månaden. Bara datumräkning, inget nät.
-  const payDate = (k) => { const [y, mo] = k.split('-').map(Number), x = new Date(y, mo - 1, pay); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() - 1); return x; };
-  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  if (day >= payDate(addMonths(m, 1))) return addMonths(m, 1);
-  return day < payDate(m) ? addMonths(m, -1) : m;   // före lönedagen hör dagen till förra lönemånaden
+  return m;   // 2026-12-23: alltid kalendermånad (Lönedag borttagen)
 }
 
 // Does a recurring item apply in month m?
@@ -565,15 +556,7 @@ function rowsForMonth(data, m) {
     rows.push({ id: a.id, kind: 'acc', name: a.name, type: 'expense', category: SAVINGS_CAT, person: null, src: null,
       amount: a.pay.amount, base: a.pay.amount, adjusted: false });
   }
-  const c = rows.some((r) => r.kind === 'one' && r.name === 'Kvar från förra månaden') ? 0 : carryIn(data, m);   // ifyllt för hand går före
-  if (c) rows.push({ id: 'carry', kind: 'carry', name: 'Kvar från förra månaden', type: c > 0 ? 'income' : 'expense', category: c > 0 ? 'income-other' : 'other',
-    person: null, src: null, amount: Math.abs(c), base: Math.abs(c), adjusted: false });
   return rows;
-}
-// Kvar från förra månaden (2026-11-21): stängt belopp i m−1 om det följer med (data.carry), annars 0. Negativt = underskott.
-function carryIn(data, m) {
-  const p = addMonths(m, -1);
-  return (data.carry || []).includes(p) ? data.closed[p] || 0 : 0;
 }
 
 // savings = the part of expense in the "Sparande" category (still counted as expense: it leaves the account).
@@ -588,7 +571,6 @@ function totals(rows) {
   return { income, expense, savings, pre, extra, left: income - expense + pre + extra };
 }
 
-// Månadens summor; är månaden stängd ersätts planerat kvar av det faktiska (planned = det planerade, closed = true).
 // Sparkontons insättningar en månad i hemvalutan (v4): före lön och utöver lönen. Lämnar aldrig lönekontot.
 function accountIn(d, m) {
   let pre = 0, extra = 0;
@@ -601,7 +583,7 @@ function accountIn(d, m) {
 function monthTotals(d, m) {
   const t0 = totals(rowsForMonth(d, m)), ai = accountIn(d, m);
   const t = { ...t0, costs: t0.expense - t0.pre - t0.extra, savings: t0.savings + ai.pre + ai.extra, pre: t0.pre + ai.pre, extra: t0.extra + ai.extra };   // costs: allt som lämnar lönekontot
-  return d.closed && Object.hasOwn(d.closed, m) ? { ...t, planned: t.left, left: d.closed[m], closed: true } : t;
+  return t;
 }
 
 // Kopiera avvikelser (2026-12-08): månadens engångsposter från `from` till `to` med nya id. Hoppar över "Kvar från förra
@@ -617,7 +599,7 @@ const copyableOneOffs = (d, from, to) => { const c = JSON.parse(JSON.stringify({
 // Kostnader per kategori (2026-12-08) en månad, i hemvalutan: [{ category, amount }] störst först. Sparande och "Kvar från förra" räknas inte.
 function catCosts(d, m) {
   const sum = {};
-  for (const r of rowsForMonth(d, m)) if (r.type === 'expense' && r.kind !== 'carry' && r.category !== SAVINGS_CAT && r.amount > 0) sum[r.category] = (sum[r.category] || 0) + r.amount;
+  for (const r of rowsForMonth(d, m)) if (r.type === 'expense' && r.name !== 'Kvar från förra månaden' && r.category !== SAVINGS_CAT && r.amount > 0) sum[r.category] = (sum[r.category] || 0) + r.amount;
   return Object.entries(sum).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
 }
 // Snitt per kategori de n månaderna före m som har några kostnader (heltal i ören). {} när ingen månad finns.
@@ -639,25 +621,8 @@ function balanceAfter(data, m) {
   const start = data.settings.startMonth;
   if (!start || m < start) return null;
   let bal = data.settings.startBalance;
-  for (let x = start; x <= m; x = addMonths(x, 1)) bal += monthTotals(data, x).left - (x > start ? carryIn(data, x) : 0);   // det som följer med finns redan i saldot
+  for (let x = start; x <= m; x = addMonths(x, 1)) bal += monthTotals(data, x).left;
   return bal;
-}
-
-// Prognos (2026-11-21, ändrad 2026-11-23): ungefär vad månaden stängs på. Rörligt = planerat kvar − faktiskt kvar i stängda månader.
-// Är samma månad förra året stängd används dess rörliga direkt (ly = true); annars snittet av de 3 senaste stängda månaderna före m.
-// Ingen ny data – allt räknas ur data.closed. null när ingen månad före m är stängd eller m själv är stängd.
-const FC_MONTHS = 3;
-function variableAt(d, m) { const t = monthTotals(d, m); return t.planned - t.left; }
-function variableAvg(d, m) {   // snitt av upp till 3 stängda månader före m, eller null
-  const ms = Object.keys(d.closed || {}).filter((x) => x < m).sort().slice(-FC_MONTHS);
-  return ms.length ? Math.round(ms.reduce((a, x) => a + variableAt(d, x), 0) / ms.length) : null;
-}
-function forecast(d, m) {
-  if (d.closed && Object.hasOwn(d.closed, m)) return null;
-  const ly = addMonths(m, -12), hasLy = Object.hasOwn(d.closed, ly);
-  const variable = hasLy ? variableAt(d, ly) : variableAvg(d, m);
-  if (variable == null) return null;
-  return { left: Math.round((monthTotals(d, m).left - variable) / 100) * 100, variable: Math.round(variable / 100) * 100, ly: hasLy };   // hela kronor – det är en uppskattning
 }
 
 // Savings account balance at month m: the latest entered balance up to and including m.

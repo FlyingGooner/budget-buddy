@@ -202,24 +202,6 @@ T.test('sparkonto: kopplad sparpost räknar upp saldot varje månad och följer 
   T.eq(estBalance(d, d.accounts[0], '2026-08'), null);
   T.eq(importText(exportText(d, '2026-11-17')).data.accounts[0].feeds, ['s1']);
 });
-T.test('lönedag: valideras och följer med i exporten', () => {
-  T.eq(loadData({}).settings.payday, 1);
-  T.eq(loadData({ settings: { payday: 25 } }).settings.payday, 25);
-  T.eq(loadData({ settings: { payday: 31 } }).settings.payday, 1, 'över 28 → 1');
-  T.eq(importText(exportText(loadData({ settings: { payday: 25 } }), '2026-11-17')).data.settings.payday, 25);
-});
-T.test('stängd månad: faktiskt kvar ersätter planerat, valideras och följer med', () => {
-  const d = loadData({ settings: { startBalance: 0, startMonth: '2026-10' },
-    recurring: [{ id: 'i1', name: 'Lön', type: 'income', amount: 3000000, category: 'salary', start: '2026-01' },
-      { id: 'e1', name: 'Hyra', type: 'expense', amount: 1000000, category: 'home', start: '2026-01' }],
-    closed: { '2026-10': 500000, 'bad': 1, '2026-09': 'x' } });
-  T.eq(Object.keys(d.closed), ['2026-10']);
-  const t = monthTotals(d, '2026-10');
-  T.eq([t.left, t.planned, t.closed], [500000, 2000000, true]);
-  T.eq(monthTotals(d, '2026-11').left, 2000000);
-  T.eq(balanceAfter(d, '2026-11'), 2500000);
-  T.eq(importText(exportText(d, '2026-11-17')).data.closed, { '2026-10': 500000 });
-});
 T.test('sparkonto i annan valuta räknas upp med omräknat sparande', () => {
   const d = loadData({ recurring: [{ id: 's1', name: 'ISK', type: 'expense', amount: 111100, category: 'savings', start: '2026-01' }],
     accounts: [{ id: 'a1', name: 'Euro', currency: 'EUR', balances: { '2026-10': 100000 }, feeds: ['s1'] }] });
@@ -232,24 +214,12 @@ T.test('sparkonto: dold i Månad följer med i exporten', () => {
   T.eq(importText(exportText(d, '2026-11-17')).data.accounts.map((a) => a.hidden), [true, false]);
 });
 
-T.test('shiftMonths: lönedag på flyttar alla månader ett steg bakåt (2026-11-18)', () => {
+T.test('shiftMonths flyttar alla månader ett steg bakåt', () => {
   const d = loadData({ recurring: [{ id: 'r1abcdef', name: 'Hyra', type: 'expense', amount: 100, category: 'housing', every: 1, start: '2026-11', end: '2027-02' }],
     oneOffs: [{ id: 'o1abcdef', month: '2026-12', name: 'Resa', type: 'expense', amount: 5, category: 'other' }],
-    adjustments: { '2026-12': { r1abcdef: 50 } }, closed: { '2026-11': 7 } });
+    adjustments: { '2026-12': { r1abcdef: 50 } } });
   shiftMonths(d, -1);
-  T.eq([d.recurring[0].start, d.recurring[0].end, d.oneOffs[0].month, Object.keys(d.adjustments)[0], Object.keys(d.closed)[0]], ['2026-10', '2027-01', '2026-11', '2026-11', '2026-10']);
-});
-
-T.test('forecast: snitt, eller samma månad förra året', () => {
-  const d = loadData(rich());   // planerat kvar 2026: 3 200 000 − 400 000 − (240 000 vissa månader)
-  T.eq(forecast(d, '2026-03'), null);                         // inga stängda månader
-  d.closed = { '2026-01': 2500000, '2026-03': 2400000 };      // rörligt 300 000 resp. 400 000
-  T.eq(forecast(d, '2026-03'), null);                         // stängd själv
-  const f = forecast(d, '2026-04');
-  T.eq([f.ly, f.variable, f.left], [false, 350000, 2800000 - 350000]);
-  d.closed['2026-04'] = 2800000 - 700000;                     // april 2026: rörligt 700 000
-  const g = forecast(d, '2027-04');
-  T.eq([g.ly, g.variable], [true, 700000]);
+  T.eq([d.recurring[0].start, d.recurring[0].end, d.oneOffs[0].month, Object.keys(d.adjustments)[0]], ['2026-10', '2027-01', '2026-11', '2026-11']);
 });
 
 T.test('sparmål: valfritt, valideras och följer med i exporten', () => {
@@ -272,29 +242,30 @@ T.test('sparmål: andel, takt och behov', () => {
   T.eq(goalStatus(d, d.accounts[1], '2026-11'), null);
 });
 
-T.test('kvar följer med: rad i nästa månad, exporteras, saldot räknas inte dubbelt', () => {
-  const d = loadData({ ...rich(), closed: { '2026-10': 300000, '2026-11': 400000 }, carry: ['2026-10', '2026-09', 'x'] });
-  T.eq(d.carry, ['2026-10']);
-  const c = rowsForMonth(d, '2026-11').find((r) => r.kind === 'carry');
-  T.eq([c.type, c.amount, c.name], ['income', 300000, 'Kvar från förra månaden']);
-  T.ok(!rowsForMonth(d, '2026-12').some((r) => r.kind === 'carry'), 'november följer inte med');
-  T.eq(importText(exportText(d, '2026-11-21')).data.carry, ['2026-10']);
-  const without = loadData({ ...d, carry: [] });
-  T.eq(balanceAfter(without, '2026-11') - balanceAfter(d, '2026-11'), 300000);   // oktobers kvar finns redan i novembers stängda saldo
-  const neg = loadData({ ...rich(), closed: { '2026-10': -50000 }, carry: ['2026-10'] });
-  const n = rowsForMonth(neg, '2026-11').find((r) => r.kind === 'carry');
-  T.eq([n.type, n.amount], ['expense', 50000]);
-  T.eq(loadData({ ...d, closed: {} }).carry, []);
+T.test('v7: lönedag och stängda månader borttagna', () => {
+  const raw = { version: 6, settings: { payday: 25, startBalance: 100, startMonth: '2026-10' },
+    recurring: [{ id: 'i1', name: 'Lön', type: 'income', amount: 3000000, category: 'salary', every: 1, start: '2026-10' }],
+    oneOffs: [{ id: 'o1', month: '2026-11', name: 'Resa', type: 'expense', amount: 5000, category: 'other' }],
+    adjustments: { '2026-11': { i1: 3100000 } }, closed: { '2026-10': 300000, '2026-11': -50000 }, carry: ['2026-10', '2026-11'],
+    trash: [{ d: '2026-12-20', one: { id: 'o2', month: '2026-11', name: 'Gym', type: 'expense', amount: 30, category: 'other' } }] };
+  const d = loadData(raw);
+  T.eq(['payday' in d.settings, 'closed' in d, 'carry' in d], [false, false, false]);
+  // lönemånaden 2026-11 (25 nov – 24 dec, hette December) blir kalendermånaden december
+  T.eq([d.recurring[0].start, Object.keys(d.adjustments), d.settings.startMonth, d.trash[0].one.month], ['2026-11', ['2026-12'], '2026-11', '2026-12']);
+  const carry = d.oneOffs.filter((o) => o.name === 'Kvar från förra månaden').map((o) => [o.month, o.type, o.amount, o.category]);
+  T.eq(carry, [['2026-12', 'income', 300000, 'income-other'], ['2027-01', 'expense', 50000, 'other']]);
+  T.eq(d.oneOffs.find((o) => o.id === 'o1').month, '2026-12');
+  T.eq(monthTotals(d, '2026-12').left, 3100000 - 5000 + 300000);
+  T.eq(loadData(d), d);                                               // flyttas bara en gång
+  T.eq(loadData(unpackData(packData(d))).oneOffs.length, d.oneOffs.length);
+  // gammal backup med lönedag läses in på samma sätt
+  T.eq(importText(JSON.stringify({ app: EXPORT_APP, format: EXPORT_FORMAT, data: { ...raw, recurring: [{ ...raw.recurring[0], type: 'i' }] } })).data.recurring[0].start, '2026-11');
+  // ifyllt för hand gick före det som följde med
+  const hand = loadData({ ...raw, settings: {}, oneOffs: [{ id: 'oc', month: '2026-11', name: 'Kvar från förra månaden', type: 'income', amount: 120000, category: 'income-other' }] });
+  T.eq(hand.oneOffs.filter((o) => o.month === '2026-11').map((o) => o.amount), [120000]);
+  const now = new Date();
+  T.eq(currentMonth(), `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);   // alltid kalendermånad
 });
-
-T.test('kvar ifyllt för hand går före det som följer med', () => {
-  const d = loadData({ ...rich(), closed: { '2026-10': 300000 }, carry: ['2026-10'],
-    oneOffs: [{ id: 'oc', month: '2026-11', name: 'Kvar från förra månaden', type: 'income', amount: 120000, category: 'income-other', person: null }] });
-  const rs = rowsForMonth(d, '2026-11').filter((r) => r.name === 'Kvar från förra månaden');
-  T.eq(rs.map((r) => [r.kind, r.amount]), [['one', 120000]]);
-});
-
-// v5 (2026-11-21): sparande och sparkonto är samma sak.
 T.test('v5: sparpost från lönen flyttas till kontot, Efter räkningar oförändrat', () => {
   const raw = { version: 4, recurring: [
     { id: 'l1', name: 'Lön', type: 'income', amount: 6000000, category: 'salary', every: 1, start: '2026-01' },

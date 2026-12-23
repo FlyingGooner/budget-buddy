@@ -5,17 +5,16 @@ The same text is in the app under **Settings → General → Help and manual**. 
 ## Get started
 - Under **Month** there is the **＋ Add** button. Choose **Income** (salary after tax), **Cost** (rent, electricity, loans …), **Saving** or **Only this month** (a one-off).
 - Everything is entered once and then applies every month. The app works out what is left.
-- Paid on another day than the 1st? Choose **Payday** under Settings → Household.
 
 ## Month
-- **After bills** at the top is what remains after costs and savings – the money to live on (food, fun and other variable spending). When the month is closed it says **Left in the account** instead: what was actually left. Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.
+- At the top is **Left over from** last month (e.g. *Left over from December* in January): last month's after bills.
+- **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). Every month is a calendar month (1–31). Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.
 - **Income**, **Expenses** and **Total saved** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them are **After bills** (income minus expenses, the same amount as at the top) and **Saved this month** with its share of income.
 - Tap a row to change the amount for this month. Under **More** you find **Edit item (all months)** (name, amount, category, period), **Skip this month**, **Reset to regular** and **Delete**. **+ Add to Housing** adds a cost with the same category, person and frequency.
 - Change month with **◀ ▶** or swipe. Tap **Month** in the menu to return to the current month.
-- **＋ Add**, **☰ All items** and **🔒 Close** (or **🔓 Edit** in a closed month) sit in one row at the bottom. **☰ All items** shows all recurring items, including ended and upcoming ones. Items are listed largest amount first, there and in Month. Tap one to change it.
-- Below the buttons you see how many days are left until the next payday (current month) and which category changed the most since last month. The card also shows last month: left in the account if it is closed, otherwise after bills.
-- **Left at close** (forecast) is on the same line, once at least one earlier month is closed: after bills minus variable spending (average of the three latest closed months). If the same month last year is closed, the variable spending from that month is used instead – if December was expensive last year, the forecast counts on that. Tap the forecast for the explanation.
-- **Recent and upcoming months** (Overview): the last three months at the top (closed ones with what was left in the account), then after bills for the next three months (tap **Show all 12 months** for the rest) and, once a month is closed, the forecast next to it. Tap a month to open it.
+- **＋ Add** and **☰ All items** are on one row at the bottom. **☰ All items** shows all recurring items, including ended and upcoming ones. Items are listed with the largest amount first, both there and in Month. Tap one to change it.
+- Below the buttons you see which category changed the most since last month.
+- **Recent and upcoming months** (Overview): after bills for the last three months at the top, then for the next three (tap **Show all 12 months** for the rest). Tap a month to open it.
 - **Savings goal** (optional): open a savings account and tap **+ Savings goal**. Enter an amount and, if you like, a month it should be done by. Below the account you see how far you have come, when you reach the goal at the current pace and – with a date – what is needed per month to make it. Empty the field to remove the goal.
 - Tap an item to change it. The amount at the top applies only to the month you are viewing; the rest is under **More**. **Delete** puts the item in the trash.
 - To end an item, fill in **To month**. Items that have ended or not started show in the months they apply to.
@@ -24,29 +23,16 @@ The same text is in the app under **Settings → General → Help and manual**. 
 ## Savings
 - Savings and savings accounts are the same thing. **＋ Add → 🐷 Savings** picks or creates an account with **Value**, **From pay / mo** and **Before pay / mo**.
 - **From pay** is a cost: it is listed under Expenses → Savings and reduces After bills. **Before pay** (e.g. shares through work) never reaches your pay account and does not affect the budget. Both count in **Saved this month**.
-- The value goes up with the saving every month (marked ≈). When you **close the month** the suggestion (last value + saving) is prefilled – enter the real value from the bank, and next month counts up from there. Funds move, so the suggestion is only a help.
+- The value goes up with the saving every month (marked ≈). Tap the account and enter the real value from the bank whenever you like, and the coming months count up from there. Funds move, so the counted-up value is only an estimate.
 - The **Total saved** row in Month shows the sum in your currency; tap to see each account. Accounts in another currency show their own amount in brackets, e.g. (730 USD).
 - Tap an account (under Total saved, Expenses → Savings or All items) to change it. Under **More settings**: name, currency, savings goal, Show in Month and Delete account (it goes to the trash). A hidden account still counts in Total saved. When you save, **Undo** is shown for a moment.
 - The total and a chart of all accounts are in **Overview**.
 
-## Close the month
-- After bills is planned. Food, fun and unexpected spending do not show there.
-- Below Left it says when it is time to close (e.g. *Close the month Tue 24 Nov · in 6 days*). Three days before, the line gets a colour, and when the day has come it says **Time to close the month**.
-- The day before payday, tap **🔒 Close** at the bottom and enter what was actually left in the account. If the money stays in the account, leave **The money stays and carries over** ticked – the amount then becomes the row **Left over from last month** (⇢) in the next month. If you move it, e.g. to the savings account, untick it. In the first month, or if last month isn't closed, fill it in yourself with **+ Left over from last month** under Income. In the same dialog you reconcile the savings accounts (prefilled – only change what differs).
-- The heading then becomes **Left in the account** with the actual amount, and the difference is shown as **Variable** in the bar. The next month becomes the current one right away.
-- **Credit cards:** add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.
-- Once you have started closing months, months that are not closed are shown at the top of Month (**Not closed: Oct**) – tap to go there. In a closed month, tap **🔓 Edit**: correct the amount there, or remove the closing with **Reopen**.
-
-## Payday
-- Under **Settings → Household → Payday** you choose which day the budget month starts. The 1st means normal calendar months.
-- With payday on the 25th, the salary on 25 November covers December. That month is called **December**, with **25 Nov – 24 Dec** below.
-- If you change payday the items move along, so November is still November (Undo is available). If the current month is empty but the next has items, **Start the items in …** is shown – tap it to move everything back one month.
-- If payday falls on a Saturday or Sunday, the app assumes the salary arrives the Friday before, and the new month (with its savings) starts on that Friday. **Close month** always asks for the balance on the last weekday before payday, usually the Thursday when the salary comes on Friday.
+## Credit cards
+- Add the bill as an ordinary expense (category Credit card). If the bill differs one month, change the amount for just that month.
 
 ## Overview
-- At the top **last month** – the latest one you have closed: **Spending** (what was left after bills and savings minus what was actually left over – food, fun and the rest), **🐷 Total saved** (the total in the savings accounts) and **Left in the account**. ▲▼ shows the difference from the month before.
-- Then the savings accounts total with a chart, and **Month by month**: spending and saved for each closed month. Tap a month to open it.
-- The overview is based on closed months – close the month the day before payday (see above).
+- The savings accounts total with a chart, and **Recent and upcoming months** (see Month).
 - The **Compared** card shows the month's costs per category against the average of the 6 months before (the line). ⚠️ = more than 20 % and at least 100 kr above. Below: income, costs and left against the same month last year.
 
 ## People and categories

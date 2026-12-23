@@ -156,9 +156,9 @@ T.test('import med fel text visar fel och ändrar inget', async () => {
   T.eq(localStorage.getItem('bb.data'), before);
 });
 T.test('elak text visas som text, inga img i sidan', () => { T.eq(document.querySelectorAll('main img:not(.shot)').length, 0); });
-T.test('Hjälp: 13 avsnitt (som rubrikerna i docs/MANUAL.md), alla bilder laddas', async () => {
+T.test('Hjälp: 12 avsnitt (som rubrikerna i docs/MANUAL.md), alla bilder laddas', async () => {
   const help = document.querySelector('#tab-settings .help');
-  T.eq(help.querySelectorAll('details').length, 13);
+  T.eq(help.querySelectorAll('details').length, 12);
   const imgs = [...help.querySelectorAll('img.shot')];
   T.eq(imgs.length, 2);   // installationsbilderna (Android, iPhone)
   showTab('settings', false);   // loading="lazy": the pictures load only when the tab is shown

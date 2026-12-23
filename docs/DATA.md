@@ -2,20 +2,20 @@
 
 All data ligger i `localStorage` under `bb.data` (JSON). `loadData()` i `store.js` validerar allt och bygger nya objekt av kända fält; okända fält tas bort. Ändras formatet: ändra `loadData()`, `packData()`/`unpackData()` och den här filen tillsammans, och höj `DATA_VERSION` med en funktion i `MIGRATIONS` om ett fält byter betydelse.
 
-Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon och mål som är i kontots valuta. Månader skrivs `YYYY-MM` och betyder budgetmånaden (den månad lönen räcker till, se `payday`). Id är korta strängar (`isId`).
+Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon och mål som är i kontots valuta. Månader skrivs `YYYY-MM` och är kalendermånader (2026-12-23; tidigare kunde de vara lönemånader, se `payday` nedan). Id är korta strängar (`isId`).
 
 ## Rot
 
 | Fält | Typ | Betydelse |
 |---|---|---|
-| `version` | heltal | Dataversion, nu `6` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
+| `version` | heltal | Dataversion, nu `7` (`DATA_VERSION`). Äldre data går genom `migrate()`. |
 | `settings` | objekt | Se nedan. |
 | `recurring` | lista | Återkommande poster (max `MAX_RECURRING`). |
 | `oneOffs` | lista | Avvikelser – engångsposter en viss månad (max `MAX_ONEOFFS`). |
 | `adjustments` | `{ månad: { postId: belopp } }` | Annat belopp för en återkommande post en viss månad. `0` = hoppa över. |
 | `accounts` | lista | Sparkonton (max 20). |
-| `closed` | `{ månad: belopp }` | Stängda månader: vad som faktiskt fanns kvar på kontot dagen före nästa lön. Ersätter planerat kvar. |
-| `carry` | lista av månader | Stängda månader vars kvar ligger kvar och blir raden *Kvar från förra månaden* i nästa månad. |
+| `closed` | – | Borttaget 2026-12-23 (Stäng månad). Läses inte; se `carry`. |
+| `carry` | – | Borttaget 2026-12-23. Äldre data: varje månad i `carry` blir avvikelsen *Kvar från förra månaden* (beloppet i `closed`) i månaden efter, id `carryÅÅÅÅMM`. |
 | `trash` | lista | Papperskorg, 30 dagar. Inte i exporten. |
 
 ## settings
@@ -25,7 +25,7 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, utom sparkontons saldon
 | `categories` | `[{ id, name, type: 'income'\|'expense' }]`, max 60. `savings` = Sparande, `other`/`income-other` = reserv. |
 | `people` | `[{ id, name }]`. En post utan person är gemensam. |
 | `home` | Hemvaluta: SEK, EUR, USD, GBP, NOK eller DKK. |
-| `payday` | Lönedag 1–28; budgetmånaden börjar då (1 = kalendermånad). |
+| `payday` | Borttaget 2026-12-23. Äldre data med lönedag > 1 flyttas en månad framåt vid inläsning (lönemånad → kalendermånad). |
 | `startBalance`, `startMonth` | Valfritt startsaldo för löpande saldo. |
 | `rates`, `ratesDate`, `ratesOwn` | Egna valutakurser (öre per enhet). Sparas bara om `ratesOwn`; annars gäller appens. |
 | `sort`, `catsV` | Sortering i Alla poster; engångstillägg av kategorier (äldre data). |
