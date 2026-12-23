@@ -948,3 +948,12 @@ button, summary, a { -webkit-tap-highlight-color: transparent; }
 .sum-out:focus-visible, .seg-btn:focus-visible { outline-offset: 2px; }
 .seg-btn:active { transform: scale(.97); }
 .seg-btn { transition: background-color .22s cubic-bezier(.2, 0, 0, 1), color .22s, transform .15s; }
+
+/* Utfall-rutan (2026-12-23, önskemål): Spara och Ta bort bredvid varandra, Avbryt under. Utan Ta bort tar Spara hela raden. */
+#left-dialog .actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; flex-direction: unset; }
+#left-dialog .actions .spacer { display: none; }
+#left-dialog .actions button { width: 100%; margin: 0; }
+#left-dialog .actions button[type="submit"] { grid-column: 1; grid-row: 1; }
+#left-dialog #ld-delete { grid-column: 2; grid-row: 1; color: var(--error); }
+#left-dialog #ld-cancel { grid-column: 1 / -1; grid-row: 2; }
+#left-dialog #ld-delete[hidden] + .spacer + #ld-cancel + button[type="submit"] { grid-column: 1 / -1; }
