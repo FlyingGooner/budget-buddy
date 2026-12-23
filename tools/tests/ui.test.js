@@ -56,20 +56,10 @@ T.test('backup-fil: ett tryck, krypterad med den sparade koden, budget-buddy-dat
   encFile = saved.text;
   otherFile = await T.real(Backup.encrypt(exportText(data, isoToday()), PW, 'budget-buddy'));
 });
-T.test('Välj egen kod: svagt eller olika lösenord sparar inget, Avbryt ändrar inget', async () => {
-  const before = savedPwd();
-  $id('pwd-own').click();
-  await T.until(() => $id('newcode-dialog').open, 'frågan om att byta kod');
-  $id('nk-ok').click();
-  await T.until(() => $id('pw-dialog').open, 'ingen lösenordsdialog');
-  T.eq($id('pw-ok').textContent, 'Spara kod');
-  for (const [a, b] of [['bollen-hoppar-2026!', 'bollen-hoppar-2026!'], [PW, PW + 'x']]) {
-    $id('pw-1').value = a; $id('pw-2').value = b; $id('pw-ok').click();
-    T.ok($id('pw-dialog').open && $id('pw-error').textContent, 'fel visas, dialogen öppen');
-  }
-  $id('pw-cancel').click(); await T.wait(50);
-  T.ok(!$id('pw-dialog').open, 'dialogen stängdes');
-  T.eq(savedPwd(), before, 'koden ändrades');
+T.test('förenklat (2026-12-23): ingen Välj egen kod, inga Valutakurser, inga ↻ ★ ✎, ingen + Lägg till i …', () => {
+  for (const id of ['pwd-own', 'rates-save', 'rates-reset', 'rate-USD']) T.ok(!$id(id), id + ' finns kvar');
+  T.eq(document.querySelectorAll('#tab-month .markers, #tab-month .add-like, #tab-month .ie-total, #tab-month .delta').length, 0);
+  T.ok(/ECB/.test($id('rates-note').textContent), 'kursraden under Hemvaluta');
 });
 T.test('backup-fil: sparade koden → bekräftelse direkt → ersätter, med ångra', async () => {
   T.ok(encFile, 'krypterad fil från tidigare test');
@@ -216,4 +206,17 @@ T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta
   const o = stored().oneOffs.find((x) => x.name === 'Resa');
   T.eq([o.category, o.month, o.amount], ['other', month, 120000]);
   data.oneOffs = data.oneOffs.filter((x) => x.id !== o.id); save();
+});
+T.test('Kvar från förra månaden: raden öppnar rutan för förra månaden, även i en kommande månad (2026-12-23)', async () => {
+  const m0 = month, next = addMonths(activeMonth(), 1);
+  data.oneOffs.push({ id: 'lf1', month: next, name: 'Kvar från förra månaden', type: 'income', amount: 374400, category: 'income-other', person: null });
+  save(); setMonth(next); await T.wait();
+  const row = document.querySelector('#summary button.prev-left');
+  T.ok(row, 'raden är en knapp');
+  row.click();
+  await T.until(() => $id('left-dialog').open, 'rutan öppnades inte');
+  T.ok($id('ld-title').textContent.includes(new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(activeMonth()))), 'förra månadens namn');
+  $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
+  await T.until(() => stored().oneOffs.some((o) => o.month === next && o.name === 'Kvar från förra månaden' && o.amount === 500000), 'beloppet sparades inte för rätt månad');
+  data.oneOffs = data.oneOffs.filter((o) => o.name !== 'Kvar från förra månaden'); save(); setMonth(m0);
 });

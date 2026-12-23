@@ -7,11 +7,11 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - Everything recurring is entered once and then applies every month. The app works out what is left.
 
 ## Month
-- At the top is **Left over from** last month (e.g. *Left over from December* in January): what you entered (the row only shows when something is entered).
-- **✎ Enter what was left** (below the bar): enter what was left in the account, e.g. on the 24th. The amount becomes the income **Left over from last month** in the next month. Enter -500 if the account was overdrawn. Tap the row again to change or remove it.
-- **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). Every month is a calendar month (1–31). Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.
-- **Income** and **Expenses** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them are **After bills** (income minus expenses, the same amount as at the top) and **Saved this month** with its share of income.
-- Tap an item to change the amount for this month – enter 0 if it does not happen, or the usual amount again. Under **More** you find **Edit item (all months)** (name, amount, category, period) and **Delete** (the item goes to the trash). **+ Add to Housing** adds a cost with the same category and person.
+- At the top is **Left over from** last month (e.g. *Left over from December* in January): what you entered (the row only shows when something is entered). Tap the row to change the amount – this also works from a coming month.
+- **✎ Enter what was left** (below the bar): enter what was left in the account, e.g. on the 24th. The amount becomes the income **Left over from last month** in the next month. Enter -500 if the account was overdrawn. Tap the row again to change or remove it. The button is in the current and earlier months.
+- **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). Every month is a calendar month (1–31). The bar below shows where the income goes. The amounts are in the cards below.
+- **Income** and **Expenses** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them is **Saved this month** with its share of income.
+- Tap an item to change the amount for this month – enter 0 if it does not happen, or the usual amount again. Under **More** you find **Edit item (all months)** (name, amount, category, period) and **Delete** (the item goes to the trash).
 - To end an item, fill in **To month**. Items that have ended or not started show in the months they apply to.
 - Change month with **◀ ▶** or swipe. Tap **Month** in the menu to return to the current month.
 
@@ -27,15 +27,15 @@ The same text is in the app under **Settings → General → Help and manual**. 
 
 ## Currency and rates
 - The home currency is chosen under **Settings → Currency** (kronor, euro, dollar, pound, Norwegian or Danish kroner). If you change it, all amounts are converted (Undo is available).
-- The app has the ECB reference rates built in. They are updated every weekday when the app is updated – the app never fetches rates itself. Your own rates can be entered under **Exchange rates**.
+- The app has the ECB reference rates built in. They are updated every weekday when the app is updated – the app never fetches rates itself.
 
 ## Trash
 - Items and one-off items you delete stay in **Trash** under Settings → General for 30 days and can be brought back with **Restore**.
 
 ## Backup and moving
 - Under **Settings → General → Data**: tap **Save backup file** now and then. To restore: **Load backup file**, check and tap **Replace** (Undo is available).
-- The file is always locked with **your code** (Show, Copy, New code). Save the code in your password manager – you need it on a new phone.
-- Under **More options**: Export CSV, Choose your own code and Delete all data.
+- The file is always locked with **your code** (Show, Copy, New code). Save the code in your password manager – you need it on a new phone. If you read a file with another code, the app asks for that code and then uses it.
+- Under **More options**: Export CSV and Delete all data.
 
 ## Why your data is safe here
 - **No server to hack.** Your data is only on your phone.

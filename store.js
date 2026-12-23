@@ -180,7 +180,7 @@ function emptyData() {
   return {
     version: DATA_VERSION,
     settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [], catsV: CATS_V,
-      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, ratesOwn: false, sort: 'a-', home: 'SEK' },
+      rates: { ...DEFAULT_RATES }, ratesDate: RATES_DATE, sort: 'a-', home: 'SEK' },
     recurring: [],
     oneOffs: [],
     adjustments: {},
@@ -250,15 +250,7 @@ function loadData(d) {
   // 2026-12-23: startsaldo (startBalance, startMonth) borttaget.
   if (isSort(s.sort)) out.settings.sort = s.sort;
   if (CURRENCIES.includes(s.home)) out.settings.home = s.home; // v0.13 (2026-11-15): hemvaluta, alla belopp utom sparkonton är i den
-  // Exchange rates: only own (user-saved) rates are kept; otherwise the built-in ones apply (newer after an update).
-  if (s.ratesOwn === true && isObj(s.rates) && typeof s.ratesDate === 'string' && DATE_RE.test(s.ratesDate)) {
-    for (const c of Object.keys(DEFAULT_RATES)) {
-      const r = s.rates[c];
-      if (Number.isInteger(r) && r > 0 && r <= MAX_RATE) out.settings.rates[c] = r;
-    }
-    out.settings.ratesDate = s.ratesDate;
-    out.settings.ratesOwn = true;
-  }
+  // 2026-12-23: egna valutakurser borttagna – appens inbyggda kurser (DEFAULT_RATES) gäller alltid.
   // People (optional): who an item belongs to. null = gemensamt.
   if (Array.isArray(s.people)) {
     const seenP = new Set();
@@ -398,7 +390,6 @@ function packData(d) {
   const t = (type) => (type === 'income' ? 'i' : 'e');
   if (JSON.stringify(s.categories) !== JSON.stringify(DEFAULT_CATEGORIES)) { set.categories = s.categories.map((c) => ({ id: c.id, name: c.name, type: t(c.type) })); set.catsV = s.catsV; }
   if (s.people.length) set.people = s.people.map((p) => ({ id: p.id, name: p.name }));
-  if (s.ratesOwn) { set.rates = { ...s.rates }; set.ratesDate = s.ratesDate; }
   if (s.home !== 'SEK') set.home = s.home;
   out.version = DATA_VERSION;   // v5: så att en gammal backup kan uppgraderas vid import
   if (Object.keys(set).length) out.settings = set;
@@ -424,7 +415,6 @@ function unpackData(p) {
   const settings = { catsV: Number.isInteger(s.catsV) ? s.catsV : Array.isArray(s.categories) ? 2 : CATS_V, home: s.home, payday: s.payday };
   if (Array.isArray(s.categories)) settings.categories = list(s.categories).map((c) => ({ id: c.id, name: c.name, type: type(c.type) }));
   if (Array.isArray(s.people)) settings.people = list(s.people).map((x) => ({ id: x.id, name: x.name }));
-  if (isObj(s.rates)) { settings.rates = { ...s.rates }; settings.ratesDate = s.ratesDate; settings.ratesOwn = true; }
   const item = (r) => ({ id: r.id, name: r.name, type: type(r.type), amount: r.amount, category: r.category, person: r.person ?? null, src: r.src, pre: r.pre === true });
   return {
     version: Number.isInteger(p.version) ? p.version : 1,   // export utan version = före v5 – uppgraderas i loadData

@@ -27,7 +27,7 @@ Belopp är heltal i ören (minsta enheten) i hemvalutan, även sparkontons saldo
 | `home` | Hemvaluta: SEK, EUR, USD, GBP, NOK eller DKK. |
 | `payday` | Borttaget 2026-12-23. Äldre data med lönedag > 1 flyttas en månad framåt vid inläsning (lönemånad → kalendermånad). |
 | `startBalance`, `startMonth` | Borttaget 2026-12-23 (Startsaldo). Läses inte. |
-| `rates`, `ratesDate`, `ratesOwn` | Egna valutakurser (öre per enhet). Sparas bara om `ratesOwn`; annars gäller appens. |
+| `rates`, `ratesDate` | Appens inbyggda kurser (öre per enhet), för byte av hemvaluta. Egna kurser (`ratesOwn`) borttagna 2026-12-23; läses inte och följer inte med i exporten. |
 | `sort`, `catsV` | Sortering i Alla poster; engångstillägg av kategorier (äldre data). |
 
 ## recurring

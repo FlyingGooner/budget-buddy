@@ -2,7 +2,7 @@
 const rich = () => ({
   version: DATA_VERSION,
   settings: { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), people: [{ id: 'p1', name: 'Anna' }],
-    catsV: CATS_V, rates: { USD: 1000, EUR: 1100, GBP: 1300, NOK: 100, DKK: 150 }, ratesDate: '2026-11-01', ratesOwn: true },
+    catsV: CATS_V },
   recurring: [
     { id: 'r1', name: 'Lön', type: 'income', amount: 3200000, category: 'salary', person: 'p1', start: '2026-01', end: null },
     { id: 'r2', name: 'Försäkring', type: 'expense', amount: 240000, category: 'other', person: null, start: '2026-02', end: '2026-12' },
@@ -26,10 +26,10 @@ T.test('loadData: ogiltiga poster släpps (belopp, id, typ, månad)', () => {
     { id: '__proto__', name: 'x', type: 'expense', amount: 5, category: 'other', every: 1, start: '2026-01' });
   T.eq(loadData(d).recurring.map((r) => r.id), ['r1', 'r2', 'r3']);
 });
-T.test('loadData: egna kurser bara med ratesOwn', () => {
-  const d = rich(); d.settings.ratesOwn = false;
-  T.eq(loadData(d).settings.rates, DEFAULT_RATES);
-  T.eq(loadData(rich()).settings.rates.USD, 1000);
+T.test('loadData: egna valutakurser borttagna – appens kurser gäller alltid (2026-12-23)', () => {
+  const d = loadData({ ...rich(), settings: { ...rich().settings, rates: { USD: 1000, EUR: 1100, GBP: 1300, NOK: 100, DKK: 150 }, ratesDate: '2026-11-01', ratesOwn: true } });
+  T.eq([d.settings.rates, d.settings.ratesDate, 'ratesOwn' in d.settings], [DEFAULT_RATES, RATES_DATE, false]);
+  T.ok(!/rates/.test(exportText(d, '2026-12-23')), 'kurserna i exporten');
 });
 
 // ---- Month maths ----
@@ -161,8 +161,8 @@ T.test('hemvaluta: changeHome räknar om alla belopp; följer med i exporten', (
   T.eq(d.settings.home, 'SEK');
   const e = changeHome(d, 'EUR');
   T.eq(e.settings.home, 'EUR');
-  d.recurring.forEach((r, i) => T.eq(e.recurring[i].amount, Math.round(r.amount * 100 / 1100)));
-  T.eq(e.adjustments['2026-11'].r2, Math.round(250000 * 100 / 1100));
+  d.recurring.forEach((r, i) => T.eq(e.recurring[i].amount, Math.round(r.amount * 100 / DEFAULT_RATES.EUR)));
+  T.eq(e.adjustments['2026-11'].r2, Math.round(250000 * 100 / DEFAULT_RATES.EUR));
   T.eq(changeHome(e, 'SEK').settings.home, 'SEK');
   T.eq(importText(exportText(e, '2026-11-15')).data.settings.home, 'EUR');
   T.eq(loadData({ settings: { home: 'XYZ' } }).settings.home, 'SEK', 'okänd valuta → SEK');

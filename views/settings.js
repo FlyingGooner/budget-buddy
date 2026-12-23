@@ -37,9 +37,7 @@ function renderSettings() {
   })) : el('li', { class: 'muted empty-row', text: 'Inga personer – allt räknas som gemensamt.' }));
   $('s-lang').value = I18N.lang();
   $('s-home').value = home();
-  for (const c of Object.keys(DEFAULT_RATES)) $('rate-' + c).value = nf2.format(data.settings.rates[c] / 100);
-  $('rates-note').textContent = ratesNote() + '.';
-  $('rates-reset').hidden = !data.settings.ratesOwn;
+  $('rates-note').textContent = `Omräkning med ${ratesNote()}.`;
   renderTrash();
   // Sammanfattning på varje hopfälld rad
   const n = (t) => data.settings.categories.filter((c) => c.type === t).length;
@@ -51,11 +49,10 @@ function renderSettings() {
   const nCat = data.settings.categories.length, ppl = data.settings.people.length;
   // 2026-12-18: delarna radbryts hela (som i de andra apparna).
   $('g-household').replaceChildren(el('span', { class: 'hint-seg', text: ppl ? (ppl === 1 ? '1 person' : `${ppl} personer`) : 'Inga personer' }), '\u00a0· ', el('span', { class: 'hint-seg', text: `${nCat} kategorier` }));
-  $('g-currency').textContent = `${home()} · ${data.settings.ratesOwn ? 'egna kurser' : 'appens kurser'}`;
+  $('g-currency').textContent = home();
   $('g-general').textContent = 'Språk, data, hjälp';
   $('sum-lang').textContent = I18N.LANGS[I18N.lang()] || '';
   $('sum-home').textContent = home();
-  $('sum-rates').textContent = data.settings.ratesOwn ? 'Egna' : 'Appens';
 }
 // Papperskorg: newest first. Återställ puts the item back (with its month adjustments); Töm has Ångra.
 function renderTrash() {
@@ -92,26 +89,6 @@ $('s-home').addEventListener('change', (e) => {
   render();
 });
 
-// Exchange rates: typed in by the user (kr per 1 unit) – the app never fetches rates.
-$('rates-save').addEventListener('click', () => {
-  const rates = {};
-  for (const c of Object.keys(DEFAULT_RATES)) {
-    const ore = parseKr($('rate-' + c).value);
-    if (ore == null || ore <= 0 || ore > MAX_RATE) { snackbar(`Skriv en kurs för ${c}, t.ex. 9,88.`, null, null, 4000); return; }
-    rates[c] = ore;
-  }
-  const t = new Date();
-  withUndo('Kurserna sparade', () => {   // 2026-11-23: Ångra – tidigare kurser skrivs över
-    data.settings.rates = rates;
-    data.settings.ratesDate = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-    data.settings.ratesOwn = true;
-  });
-});
-$('rates-reset').addEventListener('click', () => withUndo('Appens kurser används igen', () => {   // 2026-11-23: Ångra – egna kurser skrivs över
-  data.settings.rates = { ...DEFAULT_RATES };
-  data.settings.ratesDate = RATES_DATE;
-  data.settings.ratesOwn = false;
-}));
 document.querySelectorAll('.cat-form').forEach((form) => form.addEventListener('submit', (e) => {
   e.preventDefault();
   const n = cleanName(form.elements.name.value, 40);

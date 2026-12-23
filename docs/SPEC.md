@@ -74,6 +74,9 @@ På användarens begäran (appen ska vara lika enkel som en Excel-flik per måna
 ### Förenklat 2026-12-23, runda 2 (borttaget)
 Också på användarens begäran: **Hur ofta** (allt återkommande gäller varje månad; en kvartals- eller årsräkning läggs som engångspost), **Hoppa över den här månaden** och **Återställ till ordinarie** under Mer (man skriver 0 eller det vanliga beloppet), kategori på engångsposter (nya hamnar i Övrigt / Övrig inkomst), **sparkonton** (sparande är en vanlig kostnad i kategorin Sparande, som igen går att välja i Ny kostnad), **Klistra in text** (import bara via backup-fil), **☰ Alla poster** och **Kopiera från förra månaden**. `DATA_VERSION` 9: se DATA.md (`every`, `accounts`).
 
+### Förenklat 2026-12-23, runda 3 (borttaget)
+Markeringarna ↻ ★ ✎ vid raderna (bara kvar i skärmläsartexten), länkarna **+ Lägg till i <kategori>**, den nedre raden **Efter räkningar** (beloppet står överst), jämförelsen **▲/▼ … mot förra månaden** under beloppet, **Valutakurser** (egna kurser; appens inbyggda ECB-kurser gäller alltid vid byte av hemvaluta, `ratesOwn` läses inte) och **Välj egen kod** (backup-filen låses med appens kod; en äldre fils kod skrivs in vid inläsning och används sedan).
+
 ### Stäng månad, prognos och lönedag (borttagna 2026-12-23)
 På användarens begäran, för att göra appen enklare: varje månad är en kalendermånad (1–31) och man fyller inte i vad som blev kvar. Borttaget: Stäng månad (Kvar på kontot, pengarna följer med, avstämning av sparkonton i samma ruta, Öppna igen), påminnelserna och rutan med dagar till lön, "Inte stängd"-raden, prognosen (Kvar vid stängning, kolumnen Kvar i Översikt), kortet Förra månaden och Månad för månad (konsumtion) i Översikt, "+ Kvar från förra månaden" och inställningen Lönedag. Sparkontonas värde fyller man i på kontot.
 Överst i Månad står **Kvar från <förra månaden>** när man fyllt i vad som blev kvar (se nedan), t.ex. "Kvar från december" i januari.

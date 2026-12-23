@@ -9,7 +9,7 @@ let pendingImport = null;
 // Unticked (bb.pwdoff = 1): forgotten, and the app asks every time. Radera all data removes both keys.
 const PWD_KEY = 'bb.pwd', OFF_KEY = 'bb.pwdoff';
 let showPwd = false, pwdBusy = false;
-// 2026-11-15: koden skapas av appen (generatePassword: 16 tecken, kryptografisk slump) och sparas på enheten. Egen kod går att välja (ownPassword), med samma krav.
+// 2026-11-15: koden skapas av appen (generatePassword: 16 tecken, kryptografisk slump) och sparas på enheten. (Egen kod borttagen 2026-12-23; en äldre fils kod skrivs in vid inläsning och används sedan, se keep.)
 function savedPassword() {
   try { let p = localStorage.getItem(PWD_KEY); if (!p) { p = Backup.generatePassword(); localStorage.setItem(PWD_KEY, p); } return p; } catch { return ''; }
 }
@@ -39,17 +39,6 @@ async function rememberPassword() {
   try { localStorage.setItem(PWD_KEY, p); } catch { snackbar('Kunde inte spara koden', null, null, 3000); return; }
   showPwd = true; renderPwd();
   afterNewCode('Ny kod skapad.', how);
-}
-// Egen kod (2026-11-15): samma krav som den skapade (checkPassword: 16+ tecken, stor och liten bokstav, siffra, specialtecken).
-async function ownPassword() {
-  const how = await sureNewCode(); if (!how) return;
-  const wait = Backup.askPassword('export');   // sets the dialog texts synchronously; ours replace them
-  const set = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
-  set('pw-title', 'Välj egen kod'); set('pw-text', 'Koden låser dina backup-filer och sparas på den här enheten.'); set('pw-ok', 'Spara kod');
-  const a = await wait; if (!a) return;
-  try { localStorage.setItem(PWD_KEY, a.pwd); } catch { snackbar('Kunde inte spara koden', null, null, 3000); return; }
-  showPwd = false; renderPwd();
-  afterNewCode('Din egen kod är sparad.', how);
 }
 function copyPassword() {
   const p = savedPassword();
@@ -184,7 +173,6 @@ $('imp-ok').addEventListener('click', () => {
   snackbar('Data importerad', 'Ångra', () => { data = before; save(); });
 });
 
-$('pwd-own').addEventListener('click', ownPassword);   // Välj egen kod (knappen saknade lyssnare)
 $('reset').addEventListener('click', () => $('confirm-dialog').showModal());
 // Runs on the "Radera" click itself (not on the close event), like import.
 $('cd-ok').addEventListener('click', () => {
@@ -273,7 +261,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 // CSV (2026-11-15): en rad per post och månad – från första månaden med data till ett år framåt (högst 20 år). Inte krypterad.
-$('pwd-own').addEventListener('click', ownPassword);
 $('csv-export').addEventListener('click', () => {
   const tr = Csv.tr, cur = currentMonth();
   const months = [...data.recurring.map((r) => r.start), ...data.oneOffs.map((o) => o.month), cur].sort();

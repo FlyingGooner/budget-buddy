@@ -7,11 +7,11 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 - Allt återkommande läggs in en gång och gäller sedan varje månad. Appen räknar ut vad som blir kvar.
 
 ## Månad
-- Överst står **Kvar från** förra månaden (t.ex. *Kvar från december* i januari): det du fyllde i (raden syns bara när något är ifyllt).
-- **✎ Fyll i vad som blev kvar** (under stapeln): skriv in vad som fanns kvar på kontot, t.ex. den 24:e. Beloppet blir inkomsten **Kvar från förra månaden** i nästa månad. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort.
-- **Efter räkningar** under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Varje månad är en kalendermånad (1–31). Under beloppet jämförelsen med förra månaden, och stapeln visar vart inkomsten går. Beloppen finns i korten nedanför.
-- **Inkomster** och **Kostnader** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står **Efter räkningar** (inkomster minus kostnader, samma belopp som överst) och **Sparat i månaden** med andel av inkomsten.
-- Tryck på en post för att ändra beloppet den här månaden – skriv 0 om den inte blir av, eller det vanliga beloppet igen. Under **Mer** finns **Ändra posten (alla månader)** (namn, belopp, kategori, period) och **Ta bort** (posten hamnar i papperskorgen). **+ Lägg till i Boende** lägger till en kostnad med samma kategori och person.
+- Överst står **Kvar från** förra månaden (t.ex. *Kvar från december* i januari): det du fyllde i (raden syns bara när något är ifyllt). Tryck på raden för att ändra beloppet – det går också från en kommande månad.
+- **✎ Fyll i vad som blev kvar** (under stapeln): skriv in vad som fanns kvar på kontot, t.ex. den 24:e. Beloppet blir inkomsten **Kvar från förra månaden** i nästa månad. Skriv -500 om kontot var minus. Tryck på raden igen för att ändra eller ta bort. Knappen finns i innevarande och tidigare månader.
+- **Efter räkningar** under det är det som blir över efter kostnader och sparande – pengarna att leva på (mat, nöjen och annat rörligt). Varje månad är en kalendermånad (1–31). Stapeln under visar vart inkomsten går. Beloppen finns i korten nedanför.
+- **Inkomster** och **Kostnader** ligger i samma kort och är hopfällda – tryck på en rad för att se den. Kostnaderna är grupperade per kategori. Under dem står **Sparat i månaden** med andel av inkomsten.
+- Tryck på en post för att ändra beloppet den här månaden – skriv 0 om den inte blir av, eller det vanliga beloppet igen. Under **Mer** finns **Ändra posten (alla månader)** (namn, belopp, kategori, period) och **Ta bort** (posten hamnar i papperskorgen).
 - Vill du avsluta en post, fyll i **Till månad**. Poster som har slutat eller inte börjat syns i de månader de gäller.
 - Byt månad med **◀ ▶** eller svep. Tryck på **Månad** i menyn för att komma tillbaka till aktuell månad.
 
@@ -27,15 +27,15 @@ Samma text finns i appen under **Inställningar → Allmänt → Hjälp och manu
 
 ## Valuta och kurser
 - Hemvalutan väljs under **Inställningar → Valuta** (kronor, euro, dollar, pund, norska eller danska kronor). Byter du räknas alla belopp om (Ångra finns).
-- Appen har ECB:s referenskurser inbyggda. De uppdateras varje vardag när appen uppdateras – appen hämtar aldrig kurser själv. Egna kurser går att skriva in under **Valutakurser**.
+- Appen har ECB:s referenskurser inbyggda. De uppdateras varje vardag när appen uppdateras – appen hämtar aldrig kurser själv.
 
 ## Papperskorg
 - Poster och engångsposter du tar bort ligger i **Papperskorg** under Inställningar → Allmänt i 30 dagar och kan tas tillbaka med **Återställ**.
 
 ## Backup och flytt
 - Under **Inställningar → Allmänt → Data**: tryck **Spara backup-fil** då och då. För att läsa tillbaka: **Läs in backup-fil**, kontrollera och tryck **Ersätt** (Ångra finns).
-- Filen låses alltid med **din kod** (Visa, Kopiera, Ny kod). Spara koden i din lösenordshanterare – på en ny telefon behöver du den.
-- Under **Fler val**: Exportera CSV, Välj egen kod och Radera all data.
+- Filen låses alltid med **din kod** (Visa, Kopiera, Ny kod). Spara koden i din lösenordshanterare – på en ny telefon behöver du den. Läser du in en fil med en annan kod frågar appen efter den koden och använder den sedan.
+- Under **Fler val**: Exportera CSV och Radera all data.
 
 ## Varför din data är säker här
 - **Ingen server att hacka.** Din data finns bara i din telefon.
