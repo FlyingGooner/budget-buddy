@@ -957,3 +957,5 @@ button, summary, a { -webkit-tap-highlight-color: transparent; }
 #left-dialog #ld-delete { grid-column: 2; grid-row: 1; color: var(--error); }
 #left-dialog #ld-cancel { grid-column: 1 / -1; grid-row: 2; }
 #left-dialog #ld-delete[hidden] + .spacer + #ld-cancel + button[type="submit"] { grid-column: 1 / -1; }
+/* Ta bort i Utfall-rutan i röd text (2026-12-23, önskemål) */
+#left-dialog .actions #ld-delete { color: var(--error) !important; }
