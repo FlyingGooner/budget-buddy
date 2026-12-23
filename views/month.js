@@ -67,10 +67,13 @@ function renderMonth() {
   const seg = (cls, v, label) => { const x = el('span', { class: 'seg ' + cls, title: label }); x.style.width = Math.max(0, (v / base) * 100) + '%'; return x; };
   const leftWord = 'Efter räkningar';
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
-  // 2026-12-23: överst det som blev kvar förra månaden (efter räkningar), t.ex. "Kvar från december: +32 744 kr" i januari.
-  const prevName = new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(addMonths(month, -1)));
-  fill($('summary'), fold('kvar', [hasPrev ? el('p', { class: 'prev-left' }, el('span', { text: `Kvar från ${prevName}:` }),
-      el('strong', { class: prevT.left < 0 ? 'neg' : 'pos', text: kr(prevT.left, true) })) : null,
+  // 2026-12-23: överst det som blev kvar förra månaden, t.ex. "Kvar från december: +5 000 kr" i januari. Ifyllt (inkomsten
+  // Kvar från förra månaden) går före; annars förra månadens efter räkningar (≈).
+  const prevName = monthName(addMonths(month, -1)), inLeft = leftEntry(month), outLeft = leftEntry(addMonths(month, 1));
+  const prevLeft = inLeft ? signedLeft(inLeft) : prevT.left;
+  const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
+  fill($('summary'), fold('kvar', [inLeft || hasPrev ? el('p', { class: 'prev-left' }, el('span', { text: `Kvar från ${prevName}:` }),
+      el('strong', { class: prevLeft < 0 ? 'neg' : 'pos', text: (inLeft ? '' : '≈ ') + kr(prevLeft, true) })) : null,
     el('h2', { text: leftWord }),
     el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
     // 2026-11-18: beloppen står i korten nedan – här bara jämförelsen, stapeln och färgernas namn.
@@ -79,6 +82,9 @@ function renderMonth() {
       seg('s-exp', t.costs - savPay, 'Kostnader'), seg('s-sav', savPay, 'Sparande'), seg('s-left', Math.max(0, t.left), leftWord)),
     el('div', { class: 'lgds' }, legend('s-exp', 'Kostnader'), savPay ? legend('s-sav', 'Sparande') : null,
       t.left > 0 ? legend('s-left', leftWord) : null),
+    // 2026-12-23: fyll i vad som blev kvar – blir inkomst i nästa månad.
+    month <= activeMonth() ? el('p', { class: 'left-entry' }, el('button', { type: 'button', class: 'link', on: { click: stop(openLeftDialog) },
+      text: outLeft ? `✎ Kvar på kontot: ${kr(signedLeft(outLeft), true)} · följer med till ${monthName(addMonths(month, 1))}` : '✎ Fyll i vad som blev kvar' })) : null,
     bal == null ? null : el('p', { class: 'muted small', text: `Saldo efter månaden: ${kr(bal)}` })],
     perPerson(rows)));
 
@@ -191,6 +197,43 @@ function monthHints(rows) {
   box.hidden = !out.length && !prog;
   box.replaceChildren(...(prog ? [prog] : []), ...out.map((t) => el('p', { class: 'muted small', text: t })));
 }
+// Vad blev kvar (2026-12-23): skrivs in i månaden och blir avvikelsen "Kvar från förra månaden" (inkomst; underskott =
+// kostnad i Övrigt) i nästa månad. Bara en sådan per månad.
+const LEFT_NAME = 'Kvar från förra månaden';
+const monthName = (m) => new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(m));
+const leftEntry = (m) => data.oneOffs.find((o) => o.month === m && o.name === LEFT_NAME) || null;
+const signedLeft = (o) => (o.type === 'income' ? o.amount : -o.amount);
+function openLeftDialog() {
+  const next = addMonths(month, 1), cur = leftEntry(next), t = monthTotals(data, month);
+  $('ld-title').textContent = `Vad blev kvar i ${monthName(month)}?`;
+  $('ld-label').textContent = `Kvar på kontot (${unit()})`;
+  $('ld-sub').textContent = `Blir inkomsten Kvar från förra månaden i ${monthLabel(next).toLowerCase()}. Planerat: ${kr(t.left, true)}.`;
+  $('ld-amount').value = cur ? (cur.type === 'expense' && cur.amount ? '-' : '') + krInput(cur.amount) : '';
+  $('ld-delete').hidden = !cur;
+  $('ld-error').textContent = '';
+  $('left-dialog').showModal();
+  $('left-dialog').focus();
+}
+function setLeft(v) {   // v = öre (negativt = underskott), null = ta bort
+  const next = addMonths(month, 1);
+  data.oneOffs = data.oneOffs.filter((o) => !(o.month === next && o.name === LEFT_NAME));
+  if (v != null) data.oneOffs.push({ id: newId(), month: next, name: LEFT_NAME, type: v < 0 ? 'expense' : 'income', amount: Math.abs(v),
+    category: v < 0 ? 'other' : 'income-other', person: null });
+  data = loadData(data);
+}
+$('ld-cancel').addEventListener('click', () => $('left-dialog').close());
+$('ld-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const raw = $('ld-amount').value.trim(), neg = /^[-−]/.test(raw), ore = parseKr(neg ? raw.slice(1) : raw);
+  if (ore == null) { $('ld-error').textContent = 'Skriv beloppet, t.ex. 5 000 eller -500.'; return; }
+  $('left-dialog').close();
+  withUndo(`${cap(monthName(month))}: ${kr(neg ? -ore : ore, true)} följer med till ${monthName(addMonths(month, 1))}`, () => setLeft(neg ? -ore : ore));
+});
+$('ld-delete').addEventListener('click', () => {
+  $('left-dialog').close();
+  withUndo('Kvar på kontot borttaget', () => setLeft(null));
+});
+
 // Största kategorierna som små rader under rubriken (syns även hopfällt).
 function topCats(expense) {
   const sums = new Map();

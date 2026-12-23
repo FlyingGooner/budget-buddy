@@ -7,7 +7,8 @@ The same text is in the app under **Settings → General → Help and manual**. 
 - Everything is entered once and then applies every month. The app works out what is left.
 
 ## Month
-- At the top is **Left over from** last month (e.g. *Left over from December* in January): last month's after bills.
+- At the top is **Left over from** last month (e.g. *Left over from December* in January): what you entered, otherwise last month's after bills (≈).
+- **✎ Enter what was left** (below the bar): enter what was left in the account, e.g. on the 24th. The amount becomes the income **Left over from last month** in the next month. Enter -500 if the account was overdrawn. Tap the row again to change or remove it.
 - **After bills** below it is what remains after costs and savings – the money to live on (food, fun and other variable spending). Every month is a calendar month (1–31). Below it the comparison with last month, and the bar shows where the income goes. The amounts are in the cards below.
 - **Income**, **Expenses** and **Total saved** share one card and are folded – tap a row to see it. Expenses are grouped by category. Below them are **After bills** (income minus expenses, the same amount as at the top) and **Saved this month** with its share of income.
 - Tap a row to change the amount for this month. Under **More** you find **Edit item (all months)** (name, amount, category, period), **Skip this month**, **Reset to regular** and **Delete**. **+ Add to Housing** adds a cost with the same category, person and frequency.

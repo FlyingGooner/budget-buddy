@@ -799,3 +799,6 @@ html:not([data-theme="chalk"]) .set-group-wrap > summary.set-group:has(> .sect-s
 /* 2026-12-23: Kvar från förra månaden överst i Månad */
 .prev-left { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--outline-variant); font-size: .9375rem; color: var(--on-surface-variant); display: flex; justify-content: space-between; gap: 8px; }
 .prev-left strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.left-entry { margin: 8px 0 0; }
+.left-entry .link { padding: 6px 0; text-align: left; font-size: .875rem; }
+#ld-error:empty { display: none; }
