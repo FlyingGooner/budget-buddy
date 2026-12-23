@@ -230,4 +230,7 @@ Användaren vill utgå från löneperioden, som i sin Excel: December = december
 - Med lönedag: "Kvar från novembers lön" och "Vad blev kvar av decembers lön?" (`salaryOf`, mars → "mars lön").
 - Markera flera (långt tryck på en rad; knappen togs bort samma dag): Ta bort (papperskorgen, Ångra) och Flytta till … (ny kategori; bara kostnader eller bara inkomster). Markeringsläget är ett lager i Bakåt (`sel`).
 - Visa alla kostnader / Fäll ihop kategorierna överst under Kostnader (när det finns mer än en kategori).
-- Kvar från förra månaden räknas inte in i månaden (rowsForMonth hoppar över `LEFT_NAME`); visas bara som raden Kvar från … överst med "Räknas inte in i månaden".
+- Kvar från förra månaden räknas inte in i månaden (rowsForMonth hoppar över `LEFT_NAME`); visas bara som raden Kvar från … överst.
+- Ändrat samma dag: det som blev kvar visas i månaden själv (✎ Blev kvar: … · följer inte med); raden Kvar från … överst i nästa månad borttagen.
+- Utfall: ✎ Fyll i utfall / ✎ Utfall: +X kr kvar dagen före lönen (kvar på kontot dagen före nästa lön; följer inte med).
+- Ändra belopp på återkommande post: växeln Nytt belopp varje månad från <månad> (`setAmountAhead`: posten avslutas månaden före och en ny tar vid; börjar den denna månad ändras bara beloppet).

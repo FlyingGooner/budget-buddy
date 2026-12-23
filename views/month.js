@@ -85,14 +85,11 @@ function renderMonth() {
   const seg = (cls, v, label) => { const x = el('span', { class: 'seg ' + cls, title: label }); x.style.width = Math.max(0, (v / base) * 100) + '%'; return x; };
   const leftWord = 'Efter räkningar';
   const legend = (cls, label) => el('span', { class: 'lgd' }, el('span', { class: 'dot ' + cls }), label);
-  // 2026-12-23: överst det som blev kvar förra månaden, t.ex. "Kvar från december: +5 000 kr" i januari – bara när det är ifyllt.
-  // 2026-12-23: med lönedag "Kvar från novembers lön" (önskemål); kalendermånader "Kvar från november".
-  const prevName = payDay() > 1 ? salaryOf(addMonths(month, -1)) : monthName(addMonths(month, -1)), inLeft = leftEntry(month), outLeft = leftEntry(addMonths(month, 1));
+  // 2026-12-23 (önskemål): det som blev kvar fylls i och visas i månaden själv och följer inte med till nästa
+  // (raden Kvar från … överst borttagen). Sparas som förut under nästa månad (LEFT_NAME), som inte räknar in den.
+  const outLeft = leftEntry(addMonths(month, 1));
   const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };   // knapparna ligger i rubriken (summary)
-  // Tryck på raden för att ändra det som blev kvar förra månaden (2026-12-23) – går också från en kommande månad.
-  fill($('summary'), fold('kvar', [inLeft ? el('button', { type: 'button', class: 'prev-left', 'aria-label': `Kvar från ${prevName}: ${kr(signedLeft(inLeft), true)}. Ändra`,
-      on: { click: stop(() => openLeftDialog(addMonths(month, -1))) } }, el('span', { class: 'pl-label' }, el('span', { text: `Kvar från ${prevName}:` }), el('small', { class: 'pl-note', text: 'Räknas inte in i månaden' })),
-      el('strong', { class: signedLeft(inLeft) < 0 ? 'neg' : 'pos', text: kr(signedLeft(inLeft), true) })) : null,
+  fill($('summary'), fold('kvar', [
     el('h2', { text: leftWord }),
     el('div', { class: 'big-row' }, el('p', { class: 'big ' + (t.left < 0 ? 'neg' : 'pos'), text: kr(t.left, true) })),
     // 2026-11-18: beloppen står i korten nedan – här bara jämförelsen, stapeln och färgernas namn.
@@ -100,9 +97,9 @@ function renderMonth() {
       seg('s-exp', t.costs - savPay, 'Kostnader'), seg('s-sav', savPay, 'Sparande'), seg('s-left', Math.max(0, t.left), leftWord)),
     el('div', { class: 'lgds' }, legend('s-exp', 'Kostnader'), savPay ? legend('s-sav', 'Sparande') : null,
       t.left > 0 ? legend('s-left', leftWord) : null),
-    // 2026-12-23: fyll i vad som blev kvar – blir inkomst i nästa månad.
+    // 2026-12-23: fyll i vad som blev kvar – visas här, följer inte med.
     month <= activeMonth() ? el('p', { class: 'left-entry' }, el('button', { type: 'button', class: 'link', on: { click: stop(() => openLeftDialog()) },
-      text: outLeft ? `✎ Kvar på kontot: ${kr(signedLeft(outLeft), true)} · följer med till ${monthName(addMonths(month, 1))}` : '✎ Fyll i vad som blev kvar' })) : null,
+      text: outLeft ? `✎ Utfall: ${kr(signedLeft(outLeft), true)} kvar dagen före lönen` : '✎ Fyll i utfall' })) : null,
     ],
     perPerson(rows)));
 
@@ -137,14 +134,14 @@ const monthName = (m) => new Intl.DateTimeFormat('sv-SE', { month: 'long' }).for
 const salaryOf = (m) => { const n = monthName(m); return `${n.endsWith('s') ? n : n + 's'} lön`; };
 const leftEntry = (m) => data.oneOffs.find((o) => o.month === m && o.name === LEFT_NAME) || null;
 const signedLeft = (o) => (o.type === 'income' ? o.amount : -o.amount);
-// 2026-12-23: m = månaden det blev kvar i – den som visas, eller förra månaden när man trycker på "Kvar från …".
+// 2026-12-23: m = månaden det blev kvar i (den som visas).
 let leftMonth = null;
 function openLeftDialog(m = month) {
   leftMonth = m;
   const next = addMonths(m, 1), cur = leftEntry(next), t = monthTotals(data, m);
-  $('ld-title').textContent = payDay() > 1 ? `Vad blev kvar av ${salaryOf(m)}?` : `Vad blev kvar i ${monthName(m)}?`;
-  $('ld-label').textContent = `Kvar på kontot (${unit()})`;
-  $('ld-sub').textContent = `Visas överst i ${monthLabel(next).toLowerCase()} men räknas inte in där. Planerat: ${kr(t.left, true)}.`;
+  $('ld-title').textContent = payDay() > 1 ? `Utfall för ${salaryOf(m)}` : `Utfall för ${monthName(m)}`;
+  $('ld-label').textContent = `Kvar på kontot dagen före nästa lön (${unit()})`;
+  $('ld-sub').textContent = `Planerat: ${kr(t.left, true)}. Följer inte med till nästa månad.`;
   $('ld-amount').value = cur ? (cur.type === 'expense' && cur.amount ? '-' : '') + krInput(cur.amount) : '';
   $('ld-delete').hidden = !cur;
   $('ld-error').textContent = '';
@@ -164,7 +161,7 @@ $('ld-form').addEventListener('submit', (e) => {
   const raw = $('ld-amount').value.trim(), neg = /^[-−]/.test(raw), ore = parseKr(neg ? raw.slice(1) : raw);
   if (ore == null) { $('ld-error').textContent = 'Skriv beloppet, t.ex. 5 000 eller -500.'; return; }
   $('left-dialog').close();
-  withUndo(`${cap(monthName(leftMonth))}: ${kr(neg ? -ore : ore, true)} följer med till ${monthName(addMonths(leftMonth, 1))}`, () => setLeft(neg ? -ore : ore));
+  withUndo(`Utfall ${monthName(leftMonth)}: ${kr(neg ? -ore : ore, true)}`, () => setLeft(neg ? -ore : ore));
 });
 $('ld-delete').addEventListener('click', () => {
   $('left-dialog').close();
@@ -321,6 +318,8 @@ function openRowDialog(r) {
   $('rd-sub').textContent = isNew ? `Gäller bara ${monthLabel(month).toLowerCase()}.`
     : r.kind === 'rec' ? `Belopp för ${monthLabel(month).toLowerCase()}. Ordinarie ${kr(r.base)}.` : `Engångspost i ${monthLabel(month).toLowerCase()}.`;
   $('rd-oneoff-fields').hidden = !isOne;
+  $('rd-ahead-row').hidden = isOne; $('rd-ahead').checked = false;
+  $('rd-ahead-text').textContent = `Nytt belopp varje månad från ${monthName(month)}`;
   $('rd-name').value = isOne && !isNew ? r.name : '';
   $('rd-type').value = isOne && !isNew ? r.type : 'expense';
   fillCategorySelect($('rd-cat'), isOne && !isNew ? r.category : null, $('rd-type').value);   // 2026-12-23: kategorin tillbaka (önskemål)
@@ -409,7 +408,8 @@ $('rd-form').addEventListener('submit', (e) => {
       data.recurring = data.recurring.map((x) => (x.id === item.id ? item : x));
       // Månadens belopp: oförändrat fält följer ordinarie (eller behåller en tidigare avvikelse); ändrat = avvikelse.
       const changed = $('rd-amount').value !== $('rd-amount').dataset.orig;
-      if (changed ? amount === item.amount : !r.adjusted) clearAdjustment(r.id);
+      if ($('rd-ahead').checked && amount !== item.amount) setAmountAhead(item, amount);
+      else if (changed ? amount === item.amount : !r.adjusted) clearAdjustment(r.id);
       else if (changed) (data.adjustments[month] ||= {})[r.id] = amount;
     }
   }
@@ -418,6 +418,17 @@ $('rd-form').addEventListener('submit', (e) => {
   save();
 });
 
+// Nytt belopp från den visade månaden och framåt (2026-12-23): tidigare månader behåller det gamla. Börjar posten
+// den här månaden (eller senare) ändras bara beloppet; annars avslutas den förra månaden och en ny post med samma namn,
+// kategori och person tar vid (avvikelser i kommande månader följer med).
+function setAmountAhead(item, amount) {
+  clearAdjustment(item.id);
+  if (item.start >= month) { data.recurring = data.recurring.map((x) => (x.id === item.id ? { ...x, amount } : x)); return; }
+  const next = { ...item, id: newId(), start: month, amount };
+  data.recurring = data.recurring.map((x) => (x.id === item.id ? { ...x, end: addMonths(month, -1) } : x));
+  data.recurring.push(next);
+  for (const [m, map] of Object.entries(data.adjustments)) if (m > month && Object.hasOwn(map, item.id)) { map[next.id] = map[item.id]; delete map[item.id]; }
+}
 function clearAdjustment(id) {
   const a = data.adjustments[month];
   if (!a) return;

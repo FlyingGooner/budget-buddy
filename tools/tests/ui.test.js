@@ -208,18 +208,18 @@ T.test('förenklat (2026-12-23): inga sparkonton, Alla poster, Kopiera, Hur ofta
   T.eq([o.category, o.month, o.amount], ['other', month, 120000]);
   data.oneOffs = data.oneOffs.filter((x) => x.id !== o.id); save();
 });
-T.test('Kvar från förra månaden: raden öppnar rutan för förra månaden, även i en kommande månad (2026-12-23)', async () => {
-  const m0 = month, next = addMonths(activeMonth(), 1);
-  data.oneOffs.push({ id: 'lf1', month: next, name: 'Kvar från förra månaden', type: 'income', amount: 374400, category: 'income-other', person: null });
+T.test('Utfall (2026-12-23): fylls i och visas i månaden, följer inte med till nästa', async () => {
+  const m0 = month, cur = activeMonth(), next = addMonths(cur, 1);
   data.recurring.push({ id: 'lf2', name: 'Lön L', type: 'income', amount: 100000, category: 'salary', start: '2026-01' });
-  save(); setMonth(next); await T.wait();
-  const row = document.querySelector('#summary button.prev-left');
-  T.ok(row, 'raden är en knapp');
-  row.click();
+  save(); setMonth(cur); await T.wait();
+  const inc0 = monthTotals(data, next).income;
+  [...document.querySelectorAll('#summary .left-entry button')][0].click();
   await T.until(() => $id('left-dialog').open, 'rutan öppnades inte');
-  T.ok($id('ld-title').textContent.includes(new Intl.DateTimeFormat('sv-SE', { month: 'long' }).format(toDate(activeMonth()))), 'förra månadens namn');
   $id('ld-amount').value = '5000'; $id('ld-form').requestSubmit();
-  await T.until(() => stored().oneOffs.some((o) => o.month === next && o.name === 'Kvar från förra månaden' && o.amount === 500000), 'beloppet sparades inte för rätt månad');
+  await T.until(() => /Utfall: \+5\s000\skr kvar dagen före lönen/.test($id('summary').textContent), $id('summary').textContent);
+  T.eq(monthTotals(data, next).income, inc0, 'räknas inte in i nästa månad');
+  setMonth(next); await T.wait();
+  T.eq(document.querySelectorAll('#summary .prev-left').length, 0, 'ingen Kvar från-rad');
   data.oneOffs = data.oneOffs.filter((o) => o.name !== 'Kvar från förra månaden'); data.recurring = data.recurring.filter((r) => r.id !== 'lf2'); save(); setMonth(m0);
 });
 T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra', async () => {
@@ -232,7 +232,7 @@ T.test('Lönedag (v10, 2026-12-23): perioden står under namnet, byte har Ångra
   T.eq(activeMonth(), '2026-10', '9 nov hör till oktober med lönedag 25');
   setMonth('2026-12'); await T.wait();
   T.ok(/Lön 23 dec · till 24 jan/.test($id('month-title').textContent), $id('month-title').textContent);
-  T.eq(salaryOf('2026-11'), 'novembers lön'); T.eq(salaryOf('2027-03'), 'mars lön');
+  T.eq(salaryOf('2026-11'), 'novembers lön'); T.eq(salaryOf('2027-03'), 'mars lön');   // rutans rubrik
   $id('s-payday').value = '1'; $id('s-payday').dispatchEvent(new Event('change'));
   await T.until(() => stored().settings.payday === 1, 'tillbaka');
   setMonth(m0);
@@ -298,4 +298,17 @@ T.test('Långt tryck på en rad startar markeringen (ingen knapp Markera flera)'
   await T.until(() => !$id('sel-bar').hidden, 'långt tryck startade inte markeringen');
   T.eq($id('sel-count').textContent, '1 markerad');
   endSel(); data.recurring = data.recurring.filter((r) => r.id !== 'lp1'); save();
+});
+T.test('Nytt belopp varje månad från … (2026-12-23): tidigare månader behåller det gamla', async () => {
+  const m0 = month, cur = activeMonth(), prev = addMonths(cur, -1), next = addMonths(cur, 1);
+  data.recurring.push({ id: 'ah1', name: 'Bredband', type: 'expense', amount: 39900, category: 'home', start: '2026-01' });
+  save(); setMonth(cur); await T.wait();
+  openRowDialog(rowsForMonth(data, cur).find((r) => r.id === 'ah1'));
+  T.ok(!$id('rd-ahead-row').hidden, 'växeln visas för återkommande');
+  $id('rd-amount').value = '449'; $id('rd-ahead').checked = true; $id('rd-form').requestSubmit();
+  await T.until(() => !$id('row-dialog').open, 'rutan stängdes inte');
+  const amt = (m) => rowsForMonth(data, m).find((r) => r.name === 'Bredband').amount;
+  T.eq([amt(prev), amt(cur), amt(next)], [39900, 44900, 44900]);
+  T.eq(rowsForMonth(data, cur).filter((r) => r.name === 'Bredband').length, 1, 'bara en post per månad');
+  data.recurring = data.recurring.filter((r) => r.name !== 'Bredband'); save(); setMonth(m0);
 });
