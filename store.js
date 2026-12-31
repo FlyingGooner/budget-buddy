@@ -24,8 +24,8 @@ const EVERY = [1, 2, 3, 12];
 // on RATES_DATE, written here by tools/update-rates.mjs (GitHub Action rates.yml, weekdays) – the app itself never fetches rates.
 // The user can change them in Inställningar.
 const CURRENCIES = ['SEK', 'USD', 'EUR', 'GBP', 'NOK', 'DKK'];
-const DEFAULT_RATES = { USD: 1060, EUR: 1123, GBP: 1346, NOK: 106, DKK: 150 };
-const RATES_DATE = '2026-12-30';
+const DEFAULT_RATES = { USD: 1061, EUR: 1123, GBP: 1348, NOK: 106, DKK: 150 };
+const RATES_DATE = '2026-12-31';
 const MAX_RATE = 100000; // 1 000 kr per unit
 const DATE_RE = /^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TYPES = ['income', 'expense'];
